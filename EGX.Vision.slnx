@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="EGX.Vision.API/EGX.Vision.API.csproj" />
+  <Project Path="EGX.Vision.Application/EGX.Vision.Application.csproj" />
+  <Project Path="EGX.Vision.Domain/EGX.Vision.Domain.csproj" />
+  <Project Path="EGX.Vision.Infrastructure/EGX.Vision.Infrastructure.csproj" />
+  <Project Path="EGX.Vision.Persistence/EGX.Vision.Persistence.csproj" />
+</Solution>

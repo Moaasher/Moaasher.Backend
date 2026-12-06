@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EGX.Vision.Application\EGX.Vision.Application.csproj" />
+    <ProjectReference Include="..\EGX.Vision.Domain\EGX.Vision.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
