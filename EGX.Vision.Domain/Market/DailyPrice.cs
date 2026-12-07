@@ -1,33 +1,55 @@
 ﻿using EGX.Vision.Domain.Common;
 using EGX.Vision.Domain.Companies;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace EGX.Vision.Domain.Market
+namespace EGX.Vision.Domain.Market;
+
+public class DailyPrice
 {
-    public class DailyPrice
+    private DailyPrice() { }
+
+    public DailyPrice(
+        Guid companyId,
+        DateOnly date,
+        decimal open,
+        decimal high,
+        decimal low,
+        decimal close,
+        long volume)
     {
-        private DailyPrice() { }
-        public DailyPrice(int companyId, DateOnly date, decimal open, decimal high,
-                          decimal low, decimal close, long volume)
-        {
-            if (high < low) throw new DomainException("High must be greater than or equal to Low");
-            if (open <= 0 || high <= 0 || low <= 0 || close <= 0)
-                throw new DomainException("Prices must be greater than zero");
+        if (high < low)
+            throw new DomainException(
+                "High must be greater than or equal to Low");
 
-            CompanyId = companyId; Date = date;
-            Open = open; High = high; Low = low; Close = close; Volume = volume;
-        }
+        if (open <= 0 || high <= 0 || low <= 0 || close <= 0)
+            throw new DomainException(
+                "Prices must be greater than zero");
 
-        public long Id { get; private set; }
-        public Company Company { get; private set; } = default!;
-        public int CompanyId { get; private set; }
-        public DateOnly Date { get; private set; }
-        public decimal Open { get; private set; }
-        public decimal High { get; private set; }
-        public decimal Low { get; private set; }
-        public decimal Close { get; private set; }
-        public long Volume { get; private set; }
+        Id = Guid.NewGuid();
+
+        CompanyId = companyId;
+        Date = date;
+        Open = open;
+        High = high;
+        Low = low;
+        Close = close;
+        Volume = volume;
     }
+
+    public Guid Id { get; private set; }
+
+    public Guid CompanyId { get; private set; }
+
+    public Company Company { get; private set; } = default!;
+
+    public DateOnly Date { get; private set; }
+
+    public decimal Open { get; private set; }
+
+    public decimal High { get; private set; }
+
+    public decimal Low { get; private set; }
+
+    public decimal Close { get; private set; }
+
+    public long Volume { get; private set; }
 }
