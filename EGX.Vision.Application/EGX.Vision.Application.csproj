@@ -10,4 +10,8 @@
     <ProjectReference Include="..\EGX.Vision.Domain\EGX.Vision.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="MediatR" Version="15.0.0" />
+  </ItemGroup>
+
 </Project>
