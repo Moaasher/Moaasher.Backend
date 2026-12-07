@@ -15,10 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\EGX.Vision.Application\EGX.Vision.Application.csproj" />
     <ProjectReference Include="..\EGX.Vision.Infrastructure\EGX.Vision.Infrastructure.csproj" />
     <ProjectReference Include="..\EGX.Vision.Persistence\EGX.Vision.Persistence.csproj" />

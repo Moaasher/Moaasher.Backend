@@ -27,3 +27,6 @@ Thumbs.db
 postman/collections/Performance Test Sample Collection/
 
 gitignore.txt
+
+# Local test data
+Data/
