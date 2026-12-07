@@ -1,0 +1,5 @@
+name: EGX.Vision - Development
+values:
+  - key: baseUrl
+    value: ''
+color: 120
