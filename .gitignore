@@ -23,3 +23,7 @@ secrets.json
 # OS files
 .DS_Store
 Thumbs.db
+# Postman temporary test collections
+postman/collections/Performance Test Sample Collection/
+
+gitignore.txt

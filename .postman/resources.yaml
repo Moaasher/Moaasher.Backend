@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: b8122519-06b3-426f-8905-01ec591a7f21
+
+localResources:
+  specs:
+    - ../EGX.Vision.API/obj/Debug/net10.0/EndpointInfo/EGX.Vision.API.json

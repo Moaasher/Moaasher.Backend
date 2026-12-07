@@ -1,0 +1,6 @@
+$kind: http-request
+name: "{{baseUrl}}/api/health"
+description: ""
+url: "{{baseUrl}}/api/health"
+method: GET
+order: 1000
