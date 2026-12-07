@@ -1,0 +1,8 @@
+﻿using MediatR;
+
+namespace Application.Features.MarketData.Commands.ImportDailyPrices;
+
+public sealed record ImportDailyPricesCommand(
+    Guid CompanyId,
+    Stream CsvStream
+) : IRequest<ImportDailyPricesResult>;
