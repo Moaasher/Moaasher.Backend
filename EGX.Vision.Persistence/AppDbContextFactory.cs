@@ -1,22 +1,23 @@
-﻿using EFCore.NamingConventions;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace EGX.Vision.Persistence
+namespace EGX.Vision.Persistence;
+
+public class AppDbContextFactory
+    : IDesignTimeDbContextFactory<AppDbContext>
 {
-    public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
+    public AppDbContext CreateDbContext(string[] args)
     {
-        public AppDbContext CreateDbContext(string[] args)
-        {
-            var connectionString = "Host=localhost;Port=5432;Database=egx_vision;Username=postgres;Password=mohamed2005";
+        var connectionString =
+            Environment.GetEnvironmentVariable("MOASHER_CONNECTION")
+            ?? throw new InvalidOperationException(
+                "MOASHER_CONNECTION environment variable is not set.");
 
-            var options = new DbContextOptionsBuilder<AppDbContext>()
-                .UseNpgsql(connectionString)
-                .UseSnakeCaseNamingConvention()
-                .Options;
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention()
+            .Options;
 
-            return new AppDbContext(options);
-        }
+        return new AppDbContext(options);
     }
 }
-

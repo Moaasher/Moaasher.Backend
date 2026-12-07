@@ -1,16 +1,23 @@
 using EGX.Vision.Persistence;
 using Microsoft.EntityFrameworkCore;
-using EFCore.NamingConventions;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+var connectionString =
+    Environment.GetEnvironmentVariable("MOASHER_CONNECTION")
+    ?? throw new InvalidOperationException(
+        "MOASHER_CONNECTION environment variable is not set.");
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options
+        .UseNpgsql(connectionString)
+        .UseSnakeCaseNamingConvention());
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddDbContext<AppDbContext>(options =>
-   options.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
-          .UseSnakeCaseNamingConvention());
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -26,5 +33,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-
-
