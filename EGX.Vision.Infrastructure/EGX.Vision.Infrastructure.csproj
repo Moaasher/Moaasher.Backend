@@ -11,4 +11,8 @@
     <ProjectReference Include="..\EGX.Vision.Domain\EGX.Vision.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="CsvHelper" Version="34.1.0" />
+  </ItemGroup>
+
 </Project>
