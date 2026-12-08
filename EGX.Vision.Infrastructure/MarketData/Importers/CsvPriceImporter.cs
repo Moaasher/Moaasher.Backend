@@ -161,12 +161,12 @@ public sealed class CsvPriceImporter : IPriceImporter
         return result;
     }
 
-    private static long ParseVolume(string? value)
+    private static long? ParseVolume(string? value)
     {
         if (string.IsNullOrWhiteSpace(value) ||
             value.Trim() == "-")
         {
-            return 0;
+            return null;
         }
 
         value = value.Trim().ToUpperInvariant();

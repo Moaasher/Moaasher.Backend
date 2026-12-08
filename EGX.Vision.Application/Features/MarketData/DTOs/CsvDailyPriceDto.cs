@@ -6,5 +6,5 @@ public sealed record CsvDailyPriceDto(
     decimal High,
     decimal Low,
     decimal Close,
-    long Volume
+    long? Volume
 );

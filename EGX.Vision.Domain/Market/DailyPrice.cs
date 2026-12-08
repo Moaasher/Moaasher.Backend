@@ -14,7 +14,7 @@ public class DailyPrice
         decimal high,
         decimal low,
         decimal close,
-        long volume)
+        long? volume)
     {
         if (high < low)
             throw new DomainException(
@@ -23,6 +23,14 @@ public class DailyPrice
         if (open <= 0 || high <= 0 || low <= 0 || close <= 0)
             throw new DomainException(
                 "Prices must be greater than zero");
+
+        if (open < low || open > high || close < low || close > high)
+            throw new DomainException(
+                "Open and Close prices must be between Low and High");
+
+        if (volume < 0)
+            throw new DomainException(
+                "Volume cannot be negative");
 
         Id = Guid.NewGuid();
 
@@ -51,5 +59,5 @@ public class DailyPrice
 
     public decimal Close { get; private set; }
 
-    public long Volume { get; private set; }
+    public long? Volume { get; private set; }
 }
