@@ -4,5 +4,6 @@ namespace Application.Features.MarketData.Commands.ImportDailyPrices;
 
 public sealed record ImportDailyPricesCommand(
     Guid CompanyId,
-    Stream CsvStream
+    Stream CsvStream,
+    string SourceFileName = "unknown"
 ) : IRequest<ImportDailyPricesResult>;

@@ -21,28 +21,24 @@ public sealed class ImportDailyPricesCommandHandler
         ImportDailyPricesCommand request,
         CancellationToken cancellationToken)
     {
-        var importResult = await _priceImporter.ImportAsync(
-            request.CsvStream,
-            cancellationToken);
+        var importRunId = await _repository.StartImportAsync(
+            request.CompanyId, request.SourceFileName, cancellationToken);
 
-        var insertedCount = await _repository.PersistImportAsync(
-            request.CompanyId,
-            importResult.Prices,
-            importResult.Issues,
-            cancellationToken);
+        try
+        {
+            var importResult = await _priceImporter.ImportAsync(request.CsvStream, cancellationToken);
+            var (insertedCount, skippedCount) = await _repository.CompleteImportAsync(
+                importRunId, request.CompanyId, importResult.Prices, importResult.Issues, cancellationToken);
 
-        var totalRows =
-            importResult.Prices.Count + importResult.Issues.Count;
+            var totalRows = importResult.Prices.Count + importResult.Issues.Count;
 
-        var skippedCount =
-            importResult.Prices.Count - insertedCount;
-
-        return new ImportDailyPricesResult(
-            TotalRows: totalRows,
-            InsertedCount: insertedCount,
-            SkippedCount: skippedCount,
-            RejectedCount: importResult.Issues.Count,
-            Issues: importResult.Issues
-        );
+            return new ImportDailyPricesResult(importRunId, totalRows, insertedCount, skippedCount,
+                importResult.Issues.Count, importResult.Issues);
+        }
+        catch
+        {
+            await _repository.FailImportAsync(importRunId, cancellationToken);
+            throw;
+        }
     }
 }

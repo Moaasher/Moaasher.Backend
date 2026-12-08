@@ -2,6 +2,7 @@
 using Application.Common.Interfaces;
 using Application.Features.MarketData.DTOs;
 using EGX.Vision.Domain.Market;
+using EGX.Vision.Domain.Companies;
 using Microsoft.EntityFrameworkCore;
 
 namespace EGX.Vision.Persistence.Repositories;
@@ -15,19 +16,24 @@ public sealed class EfDailyPriceImportRepository : IDailyPriceImportRepository
         _dbContext = dbContext;
     }
 
-    public async Task<int> PersistImportAsync(
+    public async Task<Guid> StartImportAsync(Guid companyId, string sourceFileName, CancellationToken cancellationToken = default)
+    {
+        var companyExists = await _dbContext.Companies.AnyAsync(x => x.Id == companyId, cancellationToken);
+        if (!companyExists) throw new InvalidOperationException($"Company with ID '{companyId}' was not found.");
+        var run = new PriceImportRun(companyId, sourceFileName, DateTimeOffset.UtcNow);
+        _dbContext.PriceImportRuns.Add(run);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return run.Id;
+    }
+
+    public async Task<(int InsertedCount, int SkippedCount)> CompleteImportAsync(
+        Guid importRunId,
         Guid companyId,
         IReadOnlyCollection<CsvDailyPriceDto> prices,
         IReadOnlyCollection<PriceImportIssueDto> issues,
         CancellationToken cancellationToken = default)
     {
-        var companyExists = await _dbContext.Companies
-            .AnyAsync(x => x.Id == companyId, cancellationToken);
-
-        if (!companyExists)
-            throw new InvalidOperationException(
-                $"Company with ID '{companyId}' was not found.");
-
+        var run = await _dbContext.PriceImportRuns.SingleAsync(x => x.Id == importRunId, cancellationToken);
         var existingDates = await _dbContext.DailyPrices
             .Where(x => x.CompanyId == companyId)
             .Select(x => x.Date)
@@ -45,14 +51,25 @@ public sealed class EfDailyPriceImportRepository : IDailyPriceImportRepository
                 x.Volume))
             .ToList();
 
-        if (newPrices.Count == 0)
-            return 0;
-
-        await _dbContext.DailyPrices.AddRangeAsync(
-            newPrices, cancellationToken);
+        var insertedCount = newPrices.Count;
+        var skippedCount = prices.Count - insertedCount;
+        await _dbContext.DailyPrices.AddRangeAsync(newPrices, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        var totalRows = prices.Count + issues.Count;
+        run.Complete(totalRows, insertedCount, skippedCount, issues.Count, now);
+        _dbContext.PriceImportIssues.AddRange(issues.Select(x => new PriceImportIssue(
+            importRunId, x.RowNumber, x.RawData, x.Reason, now)));
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return newPrices.Count;
+        return (insertedCount, skippedCount);
+    }
+
+    public async Task FailImportAsync(Guid importRunId, CancellationToken cancellationToken = default)
+    {
+        var run = await _dbContext.PriceImportRuns.SingleOrDefaultAsync(x => x.Id == importRunId, cancellationToken);
+        if (run is null) return;
+        run.Fail(DateTimeOffset.UtcNow);
+        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 }

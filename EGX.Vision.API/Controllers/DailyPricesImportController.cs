@@ -29,7 +29,7 @@ public sealed class DailyPricesImportController : ControllerBase
         await using var stream = file.OpenReadStream();
 
         var result = await _sender.Send(
-            new ImportDailyPricesCommand(companyId, stream),
+            new ImportDailyPricesCommand(companyId, stream, Path.GetFileName(file.FileName)),
             cancellationToken);
 
         return Ok(result);

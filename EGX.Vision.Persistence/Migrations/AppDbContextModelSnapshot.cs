@@ -92,7 +92,7 @@ namespace EGX.Vision.Persistence.Migrations
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("open");
 
-                    b.Property<long>("Volume")
+                    b.Property<long?>("Volume")
                         .HasColumnType("bigint")
                         .HasColumnName("volume");
 
@@ -106,6 +106,102 @@ namespace EGX.Vision.Persistence.Migrations
                     b.ToTable("daily_prices", (string)null);
                 });
 
+            modelBuilder.Entity("EGX.Vision.Domain.Market.PriceImportIssue", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ImportRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("import_run_id");
+
+                    b.Property<string>("RawData")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("raw_data");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_price_import_issues");
+
+                    b.HasIndex("ImportRunId", "RowNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_price_import_issues_import_run_id_row_number");
+
+                    b.ToTable("price_import_issues", (string)null);
+                });
+
+            modelBuilder.Entity("EGX.Vision.Domain.Market.PriceImportRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<int>("InsertedRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("inserted_rows");
+
+                    b.Property<int>("RejectedRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("rejected_rows");
+
+                    b.Property<int>("SkippedRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_rows");
+
+                    b.Property<string>("SourceFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("source_file_name");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_rows");
+
+                    b.HasKey("Id")
+                        .HasName("pk_price_import_runs");
+
+                    b.HasIndex("CompanyId", "StartedAt")
+                        .HasDatabaseName("ix_price_import_runs_company_id_started_at");
+
+                    b.ToTable("price_import_runs", (string)null);
+                });
+
             modelBuilder.Entity("EGX.Vision.Domain.Market.DailyPrice", b =>
                 {
                     b.HasOne("EGX.Vision.Domain.Companies.Company", "Company")
@@ -116,6 +212,26 @@ namespace EGX.Vision.Persistence.Migrations
                         .HasConstraintName("fk_daily_prices_companies_company_id");
 
                     b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("EGX.Vision.Domain.Market.PriceImportIssue", b =>
+                {
+                    b.HasOne("EGX.Vision.Domain.Market.PriceImportRun", null)
+                        .WithMany()
+                        .HasForeignKey("ImportRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_price_import_issues_price_import_runs_import_run_id");
+                });
+
+            modelBuilder.Entity("EGX.Vision.Domain.Market.PriceImportRun", b =>
+                {
+                    b.HasOne("EGX.Vision.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_price_import_runs_companies_company_id");
                 });
 #pragma warning restore 612, 618
         }

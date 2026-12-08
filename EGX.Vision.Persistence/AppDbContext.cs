@@ -8,6 +8,8 @@ namespace EGX.Vision.Persistence
     {
         public DbSet<Company> Companies => Set<Company>();
         public DbSet<DailyPrice> DailyPrices => Set<DailyPrice>();
+        public DbSet<PriceImportRun> PriceImportRuns => Set<PriceImportRun>();
+        public DbSet<PriceImportIssue> PriceImportIssues => Set<PriceImportIssue>();
 
         protected override void OnModelCreating(ModelBuilder mb)
         {
