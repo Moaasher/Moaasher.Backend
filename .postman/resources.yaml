@@ -4,4 +4,4 @@ workspace:
 
 localResources:
   specs:
-    - ../EGX.Vision.API/obj/Debug/net10.0/EndpointInfo/EGX.Vision.API.json
+    - ../postman/specs/EGX.Vision.API.json

@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using MediatR;
 
-namespace Application;
+namespace EGX.Vision.Application;
 
 public static class DependencyInjection
 {

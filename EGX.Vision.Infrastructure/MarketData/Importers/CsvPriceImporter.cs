@@ -1,11 +1,13 @@
 ﻿
 using System.Globalization;
 using System.Text;
-using Application.Common.Interfaces;
-using Application.Features.MarketData.DTOs;
+using EGX.Vision.Application.Common.Interfaces;
+using EGX.Vision.Application.Features.MarketData.DTOs;
+
+
 using CsvHelper;
 
-namespace Infrastructure.MarketData.Importers;
+namespace EGX.Vision.Infrastructure.MarketData.Importers;
 
 public sealed class CsvPriceImporter : IPriceImporter
 {
@@ -75,8 +77,7 @@ public sealed class CsvPriceImporter : IPriceImporter
 
                 var volume = ParseVolume(csv.GetString("Vol."));
 
-                ValidatePrices(open, high, low, close);
-
+ 
                 if (!seenDates.Add(date))
                 {
                     throw new FormatException(
@@ -84,12 +85,14 @@ public sealed class CsvPriceImporter : IPriceImporter
                 }
 
                 prices.Add(new CsvDailyPriceDto(
-                    date,
-                    open,
-                    high,
-                    low,
-                    close,
-                    volume));
+                       date,
+                       open,
+                       high,
+                       low,
+                       close,
+                       volume,
+                       rowNumber,
+                       rawData));
             }
             catch (Exception ex) when (
                 ex is FormatException ||

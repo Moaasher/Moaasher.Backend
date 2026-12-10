@@ -1,10 +1,6 @@
-
-using Application;
-using Application.Common.Interfaces;
+using EGX.Vision.Application;
+using EGX.Vision.Infrastructure;
 using EGX.Vision.Persistence;
-using EGX.Vision.Persistence.Repositories;
-using Infrastructure.MarketData.Importers;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,21 +11,9 @@ var connectionString =
     ?? throw new InvalidOperationException(
         "MOASHER_CONNECTION environment variable is not set.");
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options
-        .UseNpgsql(connectionString)
-        .UseSnakeCaseNamingConvention());
-
-// Application services
 builder.Services.AddApplication();
-
-// CSV Importer
-builder.Services.AddScoped<IPriceImporter, CsvPriceImporter>();
-
-// Database Repository
-builder.Services.AddScoped<
-    IDailyPriceImportRepository,
-    EfDailyPriceImportRepository>();
+builder.Services.AddInfrastructure();
+builder.Services.AddPersistence(connectionString);
 
 builder.Services.AddOpenApi();
 
@@ -45,5 +29,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-
-

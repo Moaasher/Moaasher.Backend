@@ -1,6 +1,6 @@
-﻿using Application.Features.MarketData.DTOs;
+﻿using EGX.Vision.Application.Features.MarketData.DTOs;
 
-namespace Application.Features.MarketData.Commands.ImportDailyPrices;
+namespace EGX.Vision.Application.Features.MarketData.Commands.ImportDailyPrices;
 
 public sealed record ImportDailyPricesResult(
     Guid ImportRunId,

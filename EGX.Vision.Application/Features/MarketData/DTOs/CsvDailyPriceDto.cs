@@ -1,4 +1,4 @@
-﻿namespace Application.Features.MarketData.DTOs;
+﻿namespace EGX.Vision.Application.Features.MarketData.DTOs;
 
 public sealed record CsvDailyPriceDto(
     DateOnly Date,
@@ -6,5 +6,7 @@ public sealed record CsvDailyPriceDto(
     decimal High,
     decimal Low,
     decimal Close,
-    long? Volume
+    long? Volume,
+    int RowNumber,
+    string RawData
 );

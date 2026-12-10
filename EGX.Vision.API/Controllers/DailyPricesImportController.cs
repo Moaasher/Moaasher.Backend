@@ -1,5 +1,5 @@
 ﻿
-using Application.Features.MarketData.Commands.ImportDailyPrices;
+using EGX.Vision.Application.Features.MarketData.Commands.ImportDailyPrices;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
