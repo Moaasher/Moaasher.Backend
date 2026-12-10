@@ -27,8 +27,8 @@ The system follows a modular architecture with clear separation of responsibilit
 | Entity Framework Core 10 | ORM and data access |
 | Npgsql | PostgreSQL provider |
 | MediatR | Request handling and CQRS |
-| FluentValidation | Request validation |
-| JWT | Authentication and authorization |
+| FluentValidation | Planned request validation |
+| JWT | Planned authentication and authorization |
 
 *Additional technologies and packages will be introduced as development progresses.*
 
@@ -207,23 +207,22 @@ dotnet run --project EGX.Vision.API
 
 The API launch URLs depend on the local launch settings.
 
-> Database configuration and migrations will be documented as the persistence implementation is completed.
-
+ 
 ## Configuration & Secrets
 
 Sensitive information must never be committed to the repository.
 
-During local development, use ASP.NET Core User Secrets:
+The API currently reads the PostgreSQL connection string from the
+`MOASHER_CONNECTION` environment variable.
 
-```bash
-dotnet user-secrets init --project EGX.Vision.API
-```
+### Local Development
 
-Example configuration:
+Set the environment variable before running the API.
 
-```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "YOUR_CONNECTION_STRING" --project EGX.Vision.API
-```
+**PowerShell:**
+
+```powershell
+$env:MOASHER_CONNECTION="Host=localhost;Port=5432;Database=moaasher;Username=postgres;Password=YOUR_PASSWORD"
 
 Production secrets should be managed through environment variables or an appropriate secrets management solution.
 
