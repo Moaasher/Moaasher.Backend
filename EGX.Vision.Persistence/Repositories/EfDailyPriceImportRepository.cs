@@ -1,8 +1,7 @@
 ﻿
-using Application.Common.Interfaces;
-using Application.Features.MarketData.DTOs;
+using EGX.Vision.Application.Common.Interfaces;
+using EGX.Vision.Application.Features.MarketData.DTOs;
 using EGX.Vision.Domain.Market;
-using EGX.Vision.Domain.Companies;
 using Microsoft.EntityFrameworkCore;
 
 namespace EGX.Vision.Persistence.Repositories;
@@ -29,7 +28,7 @@ public sealed class EfDailyPriceImportRepository : IDailyPriceImportRepository
     public async Task<(int InsertedCount, int SkippedCount)> CompleteImportAsync(
         Guid importRunId,
         Guid companyId,
-        IReadOnlyCollection<CsvDailyPriceDto> prices,
+        IReadOnlyCollection<DailyPrice> prices,
         IReadOnlyCollection<PriceImportIssueDto> issues,
         CancellationToken cancellationToken = default)
     {
@@ -41,14 +40,6 @@ public sealed class EfDailyPriceImportRepository : IDailyPriceImportRepository
 
         var newPrices = prices
             .Where(x => !existingDates.Contains(x.Date))
-            .Select(x => new DailyPrice(
-                companyId,
-                x.Date,
-                x.Open,
-                x.High,
-                x.Low,
-                x.Close,
-                x.Volume))
             .ToList();
 
         var insertedCount = newPrices.Count;

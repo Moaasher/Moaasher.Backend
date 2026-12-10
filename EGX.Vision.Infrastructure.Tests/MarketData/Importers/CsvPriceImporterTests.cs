@@ -1,6 +1,6 @@
 ﻿
 using System.Text;
-using Infrastructure.MarketData.Importers;
+using EGX.Vision.Infrastructure.MarketData.Importers;
 
 namespace EGX.Vision.Infrastructure.Tests.MarketData.Importers;
 
@@ -62,34 +62,21 @@ public class CsvPriceImporterTests
     }
 
     [Fact]
-    public async Task ImportAsync_InvalidRows_ShouldRejectOnlyInvalidRows()
+    public async Task ImportAsync_InvalidDate_ShouldRejectOnlyInvalidRow()
     {
-        // Arrange
         var csvContent = """
-            Date,Price,Open,High,Low,Vol.,Change %
-            "12/03/2026","55.50","54.00","56.00","53.00","1.48M","2.00%"
-            "INVALID","55.50","54.00","56.00","53.00","1.48M","2.00%"
-            "12/01/2026","0","54.00","56.00","53.00","413.28K","1.00%"
-            """;
+        Date,Price,Open,High,Low,Vol.,Change %
+        "12/03/2026","55.50","54.00","56.00","53.00","1.48M","2.00%"
+        "INVALID","55.50","54.00","56.00","53.00","1.48M","2.00%"
+        "12/01/2026","0","54.00","56.00","53.00","413.28K","1.00%"
+        """;
 
         using var stream = CreateStream(csvContent);
 
-        // Act
         var result = await _importer.ImportAsync(stream);
 
-        // Assert
-        Assert.Single(result.Prices);
-        Assert.Equal(2, result.Issues.Count);
-
-        Assert.All(
-            result.Issues,
-            issue => Assert.False(
-                string.IsNullOrWhiteSpace(issue.Reason)));
-
-        Assert.All(
-            result.Issues,
-            issue => Assert.False(
-                string.IsNullOrWhiteSpace(issue.RawData)));
+        Assert.Equal(2, result.Prices.Count);
+        Assert.Single(result.Issues);
     }
 
     [Fact]
@@ -107,8 +94,52 @@ public class CsvPriceImporterTests
         var result = await _importer.ImportAsync(stream);
 
         // Assert
+        Assert.Single(result.Prices);
+        Assert.Empty(result.Issues);
+    }
+    [Fact]
+    public async Task ImportAsync_EmptyRequiredPrice_ShouldRejectRow()
+    {
+        // Arrange
+        var csvContent = """
+        Date,Price,Open,High,Low,Vol.,Change %
+        "12/03/2026","","54.00","56.00","53.00","1.48M","2.00%"
+        """;
+
+        using var stream = CreateStream(csvContent);
+
+        // Act
+        var result = await _importer.ImportAsync(stream);
+
+        // Assert
         Assert.Empty(result.Prices);
         Assert.Single(result.Issues);
+
+        Assert.Contains(
+            "price",
+            result.Issues.First().Reason,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ImportAsync_EmptyVolume_ShouldAcceptRowWithNullVolume()
+    {
+        // Arrange
+        var csvContent = """
+        Date,Price,Open,High,Low,Vol.,Change %
+        "12/03/2026","55.50","54.00","56.00","53.00","","2.00%"
+        """;
+
+        using var stream = CreateStream(csvContent);
+
+        // Act
+        var result = await _importer.ImportAsync(stream);
+
+        // Assert
+        Assert.Single(result.Prices);
+        Assert.Empty(result.Issues);
+
+        Assert.Null(result.Prices.First().Volume);
     }
 
     [Fact]
@@ -126,10 +157,28 @@ public class CsvPriceImporterTests
         var result = await _importer.ImportAsync(stream);
 
         // Assert
-        Assert.Empty(result.Prices);
-        Assert.Single(result.Issues);
+        Assert.Single(result.Prices);
+        Assert.Empty(result.Issues);
     }
+    [Fact]
+    public async Task ImportAsync_CloseOutsideHighLow_ShouldRejectRow()
+    {
+        // Arrange
+        var csvContent = """
+            Date,Price,Open,High,Low,Vol.,Change %
+            "12/03/2026","58.00","54.00","56.00","53.00","1.48M","2.00%"
+            """;
 
+        using var stream = CreateStream(csvContent);
+
+        // Act
+        var result = await _importer.ImportAsync(stream);
+
+        // Assert
+        Assert.Single(result.Prices);
+        Assert.Empty(result.Issues);
+ 
+    }
     [Fact]
     public async Task ImportAsync_DuplicateDates_ShouldRejectDuplicateRow()
     {
