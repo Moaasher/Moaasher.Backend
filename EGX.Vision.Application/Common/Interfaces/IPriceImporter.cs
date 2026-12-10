@@ -1,6 +1,6 @@
-﻿using Application.Features.MarketData.DTOs;
+﻿using EGX.Vision.Application.Features.MarketData.DTOs;
 
-namespace Application.Common.Interfaces;
+namespace EGX.Vision.Application.Common.Interfaces;
 
 public interface IPriceImporter
 {

@@ -1,6 +1,6 @@
 ﻿using MediatR;
 
-namespace Application.Features.MarketData.Commands.ImportDailyPrices;
+namespace EGX.Vision.Application.Features.MarketData.Commands.ImportDailyPrices;
 
 public sealed record ImportDailyPricesCommand(
     Guid CompanyId,
