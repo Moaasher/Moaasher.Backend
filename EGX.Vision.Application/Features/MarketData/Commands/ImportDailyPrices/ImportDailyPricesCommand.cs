@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 
 namespace EGX.Vision.Application.Features.MarketData.Commands.ImportDailyPrices;
 

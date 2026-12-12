@@ -12,7 +12,10 @@ internal sealed class PriceImportRunConfiguration : IEntityTypeConfiguration<Pri
         b.HasKey(x => x.Id);
         b.Property(x => x.SourceFileName).HasMaxLength(255).IsRequired();
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
-        b.HasOne<EGX.Vision.Domain.Companies.Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<EGX.Vision.Domain.Companies.Company>()
+            .WithMany()
+            .HasForeignKey(x => x.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.CompanyId, x.StartedAt });
     }
 }

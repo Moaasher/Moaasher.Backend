@@ -1,22 +1,18 @@
-﻿using EGX.Vision.Domain.Companies;
+using EGX.Vision.Domain.Companies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace EGX.Vision.Persistence.Configurations
+namespace EGX.Vision.Persistence.Configurations;
+
+internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
 {
-     internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
+    public void Configure(EntityTypeBuilder<Company> builder)
     {
-        public void Configure(EntityTypeBuilder<Company> b)
-        {
-            b.ToTable("companies");
-            b.HasKey(x => x.Id);
-            b.Property(x => x.Symbol).HasMaxLength(20).IsRequired();
-            b.HasIndex(x => x.Symbol).IsUnique();
-            b.Property(x => x.NameEn).HasMaxLength(200).IsRequired();
-            b.Property(x => x.NameAr).HasMaxLength(200).IsRequired();
-        }
+        builder.ToTable("companies");
+        builder.HasKey(company => company.Id);
+        builder.Property(company => company.Symbol).HasMaxLength(20).IsRequired();
+        builder.HasIndex(company => company.Symbol).IsUnique();
+        builder.Property(company => company.NameEn).HasMaxLength(200).IsRequired();
+        builder.Property(company => company.NameAr).HasMaxLength(200).IsRequired();
     }
 }

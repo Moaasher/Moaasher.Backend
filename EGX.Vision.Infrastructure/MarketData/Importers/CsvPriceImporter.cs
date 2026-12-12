@@ -1,11 +1,9 @@
-﻿
+
 using System.Globalization;
 using System.Text;
+using CsvHelper;
 using EGX.Vision.Application.Common.Interfaces;
 using EGX.Vision.Application.Features.MarketData.DTOs;
-
-
-using CsvHelper;
 
 namespace EGX.Vision.Infrastructure.MarketData.Importers;
 
@@ -49,7 +47,9 @@ public sealed class CsvPriceImporter : IPriceImporter
 
         foreach (var header in requiredHeaders)
         {
-            if (!csv.TryGetFieldIndex(header, out _))
+            if (!csv.TryGetFieldIndex(
+                header,
+                out _))
             {
                 throw new InvalidDataException(
                     $"Required CSV column is missing: {header}");
@@ -77,7 +77,7 @@ public sealed class CsvPriceImporter : IPriceImporter
 
                 var volume = ParseVolume(csv.GetString("Vol."));
 
- 
+
                 if (!seenDates.Add(date))
                 {
                     throw new FormatException(
