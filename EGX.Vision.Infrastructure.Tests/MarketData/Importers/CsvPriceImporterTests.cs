@@ -1,4 +1,4 @@
-﻿
+
 using System.Text;
 using EGX.Vision.Infrastructure.MarketData.Importers;
 
@@ -235,8 +235,9 @@ public class CsvPriceImporterTests
         var contentBytes = Encoding.UTF8.GetBytes(content);
 
         if (!includeBom)
+{
             return new MemoryStream(contentBytes);
-
+}
         var preamble = Encoding.UTF8.GetPreamble();
 
         var bytes = preamble
