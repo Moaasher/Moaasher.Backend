@@ -1,4 +1,6 @@
 using System.Threading.RateLimiting;
+using System.Net;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace EGX.Vision.API.Extensions;
@@ -61,6 +63,25 @@ public static class AuthRateLimitingExtensions
                     TimeSpan.FromMinutes(15)));
         });
 
+        return services;
+    }
+
+    public static IServiceCollection AddTrustedForwardedHeaders(this IServiceCollection services, IConfiguration configuration)
+    {
+        var trusted = configuration.GetSection("ForwardedHeaders:TrustedProxies").Get<string[]>() ?? [];
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.ForwardLimit = 1;
+            options.KnownProxies.Clear();
+            options.KnownIPNetworks.Clear();
+            if (trusted.Length == 0)
+            {
+                options.ForwardedHeaders = ForwardedHeaders.None;
+                return;
+            }
+            foreach (var address in trusted.Select(IPAddress.Parse)) options.KnownProxies.Add(address);
+        });
         return services;
     }
 
