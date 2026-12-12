@@ -27,7 +27,7 @@ The system follows a modular architecture with clear separation of responsibilit
 | Entity Framework Core 10 | ORM and data access |
 | Npgsql | PostgreSQL provider |
 | MediatR | Request handling and CQRS |
-| FluentValidation | Planned request validation |
+| FluentValidation | Application request validation |
 | ASP.NET Core Identity | User accounts, password hashing, email confirmation, and roles |
 | Resend | Transactional account emails |
 | ASP.NET Core Rate Limiting | Per-IP limits on authentication routes |
@@ -217,19 +217,18 @@ Sensitive information must never be committed to the repository.
 The API currently reads the PostgreSQL connection string from the
 `MOASHER_CONNECTION` environment variable.
 
-Authentication also needs these local environment variables:
+Authentication configuration is read from configuration providers, including environment variables and ASP.NET Core User Secrets:
 
-- `Resend__ApiKey`: Resend API key.
-- `Resend__From`: sender address configured for the Resend account.
-- `AuthLinks__ApiBaseUrl`: public API base URL used in confirmation links.
-- `AuthLinks__ClientBaseUrl`: client application's base URL used in password-reset links.
+- `AuthLinks__ClientBaseUrl`: client application's base URL used in confirmation and password-reset links. This is required at startup.
 - `Jwt__Issuer` and `Jwt__Audience`: JWT issuer and audience.
 - `Jwt__SigningKey`: secret signing key (at least 32 characters); keep it in user secrets or the deployment secret manager.
-- `Jwt__AccessTokenMinutes` and `Jwt__RefreshTokenDays`: optional token lifetimes (defaults are 15 minutes and 30 days).
+- `Jwt__AccessTokenMinutes`, `Jwt__RefreshTokenIdleDays`, and `Jwt__RefreshTokenAbsoluteDays`: optional token lifetimes (defaults are 15 minutes, 7 days idle, and 30 days absolute).
+- `BootstrapAdmin__Email`, `BootstrapAdmin__Password`, and optionally `BootstrapAdmin__FullName`: credentials for creating the first Admin account when the database has no Admin. Store the password as a secret.
+- `Resend__ApiKey` and `Resend__From`: required for email delivery outside Development. Development logs that email was suppressed and does not need Resend credentials.
 
 Do not commit these values. Real delivery to arbitrary recipients requires a verified sending domain in Resend.
 
-Authentication routes are under `/api/auth`: `register`, `login`, `refresh`, `confirm-email`, `resend-confirmation`, `forgot-password`, and `reset-password`. Registration requires `FullName`, `Email`, `Password`, `ConfirmPassword`, and `PhoneNumber`. Email confirmation is required before sign-in. New accounts receive `Investor`. Login and refresh return ASP.NET Core Identity bearer tokens; a refresh token is invalidated when the user's security stamp changes.
+Authentication routes are under `/api/auth`: `register`, `login`, `refresh`, `logout`, `confirm-email`, `resend-confirmation`, `forgot-password`, and `reset-password`. Registration requires `FullName`, `Email`, `Password`, `ConfirmPassword`, and `PhoneNumber`. Email confirmation is required before sign-in. New accounts receive `Investor`. Login and refresh return a JWT access token and a rotating opaque refresh token. Password reset requests are queued for background processing and always return the same accepted response; password reset revokes the user's active refresh tokens.
 
 ### Local Development
 
@@ -241,7 +240,18 @@ Set the environment variable before running the API.
 $env:MOASHER_CONNECTION="Host=localhost;Port=5432;Database=moaasher;Username=postgres;Password=YOUR_PASSWORD"
 ```
 
-Set each Resend and AuthLinks variable in the same local environment or secret manager before using the email flows. Do not paste their values into chat.
+Set the required local settings with User Secrets (run these from the repository root):
+
+```powershell
+dotnet user-secrets set "AuthLinks:ClientBaseUrl" "https://localhost:3000" --project EGX.Vision.API
+dotnet user-secrets set "Jwt:Issuer" "EGX.Vision" --project EGX.Vision.API
+dotnet user-secrets set "Jwt:Audience" "EGX.Vision.Client" --project EGX.Vision.API
+dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))) --project EGX.Vision.API
+dotnet user-secrets set "BootstrapAdmin:Email" "admin@example.com" --project EGX.Vision.API
+dotnet user-secrets set "BootstrapAdmin:Password" "REPLACE_WITH_A_STRONG_PASSWORD" --project EGX.Vision.API
+```
+
+Set `BootstrapAdmin:FullName` if you want to customize the first administrator's display name. The example bootstrap email and password above are placeholders; replace them with credentials you control. Add `Resend:ApiKey` and `Resend:From` only when running outside Development. The password-reset queue is in memory, so jobs still waiting when the process stops are discarded. Do not paste secret values into chat or commit them.
 
 Production secrets should be managed through environment variables or an appropriate secrets management solution.
 
