@@ -5,12 +5,15 @@ public interface IAuthEmailService
     Task SendConfirmationAsync(
         Guid userId,
         string email,
-        string fullName,
         string token,
         CancellationToken cancellationToken);
 
     Task SendPasswordResetAsync(
         string email,
         string token,
+        CancellationToken cancellationToken);
+
+    Task SendRegistrationAttemptNoticeAsync(
+        string email,
         CancellationToken cancellationToken);
 }

@@ -16,6 +16,9 @@ public static class DependencyInjection
         bool isDevelopment = false)
     {
         services.AddScoped<IPriceImporter, CsvPriceImporter>();
+        services.AddSingleton<LoginAttemptThrottler>();
+        services.AddSingleton<EmailRequestThrottler>();
+        services.AddHostedService<ThrottlerCleanupService>();
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IAuthEmailService, AuthEmailService>();
@@ -23,11 +26,13 @@ public static class DependencyInjection
         services.AddSingleton<PasswordResetEmailQueue>();
         services.AddSingleton<IPasswordResetEmailQueue>(
             serviceProvider => serviceProvider.GetRequiredService<PasswordResetEmailQueue>());
+        services.AddSingleton<IRegistrationNoticeQueue>(
+            serviceProvider => serviceProvider.GetRequiredService<PasswordResetEmailQueue>());
         services.AddHostedService<PasswordResetEmailQueue>(
             serviceProvider => serviceProvider.GetRequiredService<PasswordResetEmailQueue>());
         services.AddSingleton<IValidateOptions<ResendOptions>, ResendOptionsValidator>();
         services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
-        services.AddSingleton<IValidateOptions<AuthLinkOptions>, AuthLinkOptionsValidator>();
+        services.AddSingleton<IValidateOptions<AuthLinkOptions>>(_ => new AuthLinkOptionsValidator(isDevelopment));
         services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SectionName).ValidateOnStart();
         services.AddOptions<AuthLinkOptions>().BindConfiguration(AuthLinkOptions.SectionName).ValidateOnStart();
         if (!isDevelopment)

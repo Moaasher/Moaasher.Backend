@@ -25,7 +25,9 @@ public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordC
         if (!result.Succeeded)
         {
             throw new IdentityActionException(
-                "Password reset failed.",
+                result.IsPasswordPolicyFailure
+                    ? "The new password does not meet the password policy."
+                    : "The reset link is invalid or expired.",
                 result.Errors);
         }
 

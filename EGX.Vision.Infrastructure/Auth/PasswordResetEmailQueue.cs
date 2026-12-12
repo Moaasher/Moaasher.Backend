@@ -6,11 +6,11 @@ using Microsoft.Extensions.Logging;
 
 namespace EGX.Vision.Infrastructure.Auth;
 
-public sealed class PasswordResetEmailQueue : BackgroundService, IPasswordResetEmailQueue
+public sealed class PasswordResetEmailQueue : BackgroundService, IPasswordResetEmailQueue, IRegistrationNoticeQueue
 {
     private const int Capacity = 256;
 
-    private readonly Channel<string> _queue = Channel.CreateBounded<string>(
+    private readonly Channel<AuthEmailJob> _queue = Channel.CreateBounded<AuthEmailJob>(
         new BoundedChannelOptions(Capacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
@@ -30,16 +30,35 @@ public sealed class PasswordResetEmailQueue : BackgroundService, IPasswordResetE
 
     public ValueTask EnqueueAsync(string email, CancellationToken cancellationToken)
     {
-        return _queue.Writer.WriteAsync(email, cancellationToken);
+        TryEnqueue(new AuthEmailJob(email, AuthEmailJobType.PasswordReset));
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask EnqueueRegistrationNoticeAsync(string email, CancellationToken cancellationToken)
+    {
+        TryEnqueue(new AuthEmailJob(email, AuthEmailJobType.RegistrationNotice));
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask EnqueueConfirmationAsync(string email, CancellationToken cancellationToken)
+    {
+        TryEnqueue(new AuthEmailJob(email, AuthEmailJobType.Confirmation));
+        return ValueTask.CompletedTask;
+    }
+
+    private void TryEnqueue(AuthEmailJob job)
+    {
+        if (!_queue.Writer.TryWrite(job))
+            _logger.LogWarning("Authentication email job dropped because the in-memory queue is full or stopping. JobType: {JobType}; JobId: {JobId}.", job.Type, job.Id);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var email in _queue.Reader.ReadAllAsync(stoppingToken))
+        await foreach (var job in _queue.Reader.ReadAllAsync(stoppingToken))
         {
             try
             {
-                await ProcessAsync(email, stoppingToken);
+                await ProcessAsync(job, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -54,17 +73,46 @@ public sealed class PasswordResetEmailQueue : BackgroundService, IPasswordResetE
         }
     }
 
-    private async Task ProcessAsync(string email, CancellationToken cancellationToken)
+    private async Task ProcessAsync(AuthEmailJob job, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
         var authEmails = scope.ServiceProvider.GetRequiredService<IAuthEmailService>();
-        var token = await identity.GeneratePasswordResetTokenAsync(email, cancellationToken);
-        if (token is null)
+        var user = await identity.FindByEmailAsync(job.Email, cancellationToken);
+        if (user is null)
+            return;
+
+        if (job.Type == AuthEmailJobType.PasswordReset)
         {
+            if (!user.EmailConfirmed)
+                return;
+            var resetToken = await identity.GeneratePasswordResetTokenAsync(user.Email, cancellationToken);
+            if (resetToken is not null)
+                await authEmails.SendPasswordResetAsync(user.Email, resetToken, cancellationToken);
             return;
         }
 
-        await authEmails.SendPasswordResetAsync(email, token, cancellationToken);
+        if (user.EmailConfirmed)
+        {
+            if (job.Type == AuthEmailJobType.RegistrationNotice)
+                await authEmails.SendRegistrationAttemptNoticeAsync(user.Email, cancellationToken);
+            return;
+        }
+
+        var confirmationToken = await identity.GenerateEmailConfirmationTokenAsync(user.Email, cancellationToken);
+        if (confirmationToken is not null)
+            await authEmails.SendConfirmationAsync(user.Id, user.Email, confirmationToken, cancellationToken);
+    }
+
+    private sealed record AuthEmailJob(string Email, AuthEmailJobType Type, Guid Id)
+    {
+        public AuthEmailJob(string email, AuthEmailJobType type) : this(email, type, Guid.NewGuid()) { }
+    }
+
+    private enum AuthEmailJobType
+    {
+        PasswordReset,
+        RegistrationNotice,
+        Confirmation
     }
 }

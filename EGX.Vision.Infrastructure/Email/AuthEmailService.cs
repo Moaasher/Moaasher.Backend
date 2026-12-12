@@ -21,7 +21,6 @@ public sealed class AuthEmailService : IAuthEmailService
     public Task SendConfirmationAsync(
         Guid userId,
         string email,
-        string fullName,
         string token,
         CancellationToken cancellationToken)
     {
@@ -30,7 +29,7 @@ public sealed class AuthEmailService : IAuthEmailService
             $"{_authLinkOptions.Value.ClientBaseUrl.TrimEnd('/')}/confirm-email" +
             $"#userId={Uri.EscapeDataString(userId.ToString())}&token={encoded}";
         var htmlBody =
-            $"<p>Hello {WebUtility.HtmlEncode(fullName)},</p>" +
+            "<p>Hello,</p>" +
             $"<p><a href=\"{WebUtility.HtmlEncode(url)}\">Confirm your email address</a></p>";
         return _emailSender.SendAsync(
             email,
@@ -52,6 +51,18 @@ public sealed class AuthEmailService : IAuthEmailService
             email,
             "Reset your Moasher password",
             $"<p><a href=\"{WebUtility.HtmlEncode(url)}\">Reset your password</a></p>",
+            cancellationToken);
+    }
+
+    public Task SendRegistrationAttemptNoticeAsync(
+        string email,
+        CancellationToken cancellationToken)
+    {
+        return _emailSender.SendAsync(
+            email,
+            "A registration attempt used your email",
+            "<p>Someone tried to register using this email address. " +
+            "If this was not you, you can ignore this message.</p>",
             cancellationToken);
     }
 

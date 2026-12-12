@@ -29,9 +29,7 @@ public static class DependencyInjection
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireNonAlphanumeric = true;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.AllowedForNewUsers = false;
                 options.Tokens.EmailConfirmationTokenProvider =
                     EmailConfirmationTokenProvider<ApplicationUser>.ProviderName;
             })
@@ -57,6 +55,7 @@ public static class DependencyInjection
             IValidateOptions<BootstrapAdminOptions>,
             BootstrapAdminOptionsValidator>();
         services.AddHostedService<BootstrapAdminSeeder>();
+        services.AddHostedService<UnconfirmedUserCleanupService>();
 
         services.AddScoped<
             IDailyPriceImportRepository,

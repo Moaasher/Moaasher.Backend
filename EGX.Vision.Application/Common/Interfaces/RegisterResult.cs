@@ -5,11 +5,13 @@ public sealed record RegisterResult
     private RegisterResult(
         bool succeeded,
         Guid userId,
-        IReadOnlyList<string> errors)
+        IReadOnlyList<string> errors,
+        bool duplicateEmail = false)
     {
         Succeeded = succeeded;
         UserId = userId;
         Errors = errors;
+        DuplicateEmail = duplicateEmail;
     }
 
     public bool Succeeded { get; }
@@ -17,6 +19,8 @@ public sealed record RegisterResult
     public Guid UserId { get; }
 
     public IReadOnlyList<string> Errors { get; }
+
+    public bool DuplicateEmail { get; }
 
     public static RegisterResult Success(Guid userId)
     {
@@ -32,5 +36,10 @@ public sealed record RegisterResult
             false,
             Guid.Empty,
             errors.ToArray());
+    }
+
+    public static RegisterResult AlreadyRegistered()
+    {
+        return new RegisterResult(false, Guid.Empty, [], duplicateEmail: true);
     }
 }
