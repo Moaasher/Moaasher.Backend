@@ -1,0 +1,5 @@
+name: Learniverse - Development
+values:
+  - key: baseUrl
+    value: ''
+color: 240
