@@ -11,6 +11,7 @@ internal sealed class PriceImportRunConfiguration : IEntityTypeConfiguration<Pri
         b.ToTable("price_import_runs");
         b.HasKey(x => x.Id);
         b.Property(x => x.SourceFileName).HasMaxLength(255).IsRequired();
+        b.Property(x => x.StartedByUserId).IsRequired(false);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         b.HasOne<EGX.Vision.Domain.Companies.Company>()
             .WithMany()

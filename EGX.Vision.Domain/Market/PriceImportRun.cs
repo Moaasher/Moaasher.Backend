@@ -9,12 +9,14 @@ public sealed class PriceImportRun
     public PriceImportRun(
         Guid companyId,
         string sourceFileName,
-        DateTimeOffset startedAt)
+        DateTimeOffset startedAt,
+        Guid? startedByUserId = null)
     {
         Id = Guid.NewGuid();
         CompanyId = companyId;
         SourceFileName = sourceFileName;
         StartedAt = startedAt;
+        StartedByUserId = startedByUserId;
         Status = PriceImportStatus.Running;
     }
 
@@ -27,6 +29,7 @@ public sealed class PriceImportRun
         get; private set;
     }
     public string SourceFileName { get; private set; } = default!;
+    public Guid? StartedByUserId { get; private set; }
     public DateTimeOffset StartedAt
     {
         get; private set;
