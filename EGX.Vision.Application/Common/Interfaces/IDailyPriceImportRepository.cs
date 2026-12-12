@@ -8,6 +8,7 @@ public interface IDailyPriceImportRepository
     Task<Guid> StartImportAsync(
         Guid companyId,
         string sourceFileName,
+        Guid? startedByUserId,
         CancellationToken cancellationToken = default);
 
     Task<(int InsertedCount, int SkippedCount)> CompleteImportAsync(

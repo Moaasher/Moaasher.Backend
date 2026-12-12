@@ -4,21 +4,25 @@ using EGX.Vision.Application.Common.Exceptions;
 using EGX.Vision.Application.Features.MarketData.DTOs;
 using EGX.Vision.Domain.Market;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EGX.Vision.Persistence.Repositories;
 
 public sealed class EfDailyPriceImportRepository : IDailyPriceImportRepository
 {
     private readonly AppDbContext _dbContext;
+    private readonly ILogger<EfDailyPriceImportRepository> _logger;
 
-    public EfDailyPriceImportRepository(AppDbContext dbContext)
+    public EfDailyPriceImportRepository(AppDbContext dbContext, ILogger<EfDailyPriceImportRepository> logger)
     {
         _dbContext = dbContext;
+        _logger = logger;
     }
 
     public async Task<Guid> StartImportAsync(
         Guid companyId,
         string sourceFileName,
+        Guid? startedByUserId,
         CancellationToken cancellationToken = default)
     {
         var companyExists = await _dbContext.Companies.AnyAsync(
@@ -32,9 +36,11 @@ public sealed class EfDailyPriceImportRepository : IDailyPriceImportRepository
         var run = new PriceImportRun(
             companyId,
             sourceFileName,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            startedByUserId);
         _dbContext.PriceImportRuns.Add(run);
         await _dbContext.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation("Daily price import started. ImportRunId: {ImportRunId}; ActorUserId: {ActorUserId}.", run.Id, startedByUserId);
         return run.Id;
     }
 
@@ -78,6 +84,7 @@ public sealed class EfDailyPriceImportRepository : IDailyPriceImportRepository
             now)));
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation("Daily price import completed. ImportRunId: {ImportRunId}; InsertedRows: {InsertedRows}; RejectedRows: {RejectedRows}.", importRunId, insertedCount, issues.Count);
 
         return (insertedCount, skippedCount);
     }
@@ -98,5 +105,6 @@ public sealed class EfDailyPriceImportRepository : IDailyPriceImportRepository
 
         run.Fail(DateTimeOffset.UtcNow);
         await _dbContext.SaveChangesAsync(cancellationToken);
+        _logger.LogWarning("Daily price import failed. ImportRunId: {ImportRunId}.", importRunId);
     }
 }

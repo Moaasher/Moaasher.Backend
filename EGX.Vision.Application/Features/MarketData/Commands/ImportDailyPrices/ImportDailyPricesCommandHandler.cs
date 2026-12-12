@@ -11,13 +11,16 @@ public sealed class ImportDailyPricesCommandHandler
 {
     private readonly IPriceImporter _priceImporter;
     private readonly IDailyPriceImportRepository _repository;
+    private readonly ICurrentUserService _currentUser;
 
     public ImportDailyPricesCommandHandler(
         IPriceImporter priceImporter,
-        IDailyPriceImportRepository repository)
+        IDailyPriceImportRepository repository,
+        ICurrentUserService currentUser)
     {
         _priceImporter = priceImporter;
         _repository = repository;
+        _currentUser = currentUser;
     }
 
     public async Task<ImportDailyPricesResult> Handle(
@@ -27,6 +30,7 @@ public sealed class ImportDailyPricesCommandHandler
         var importRunId = await _repository.StartImportAsync(
             request.CompanyId,
             request.SourceFileName,
+            _currentUser.UserIdOrNull,
             cancellationToken);
 
         try
