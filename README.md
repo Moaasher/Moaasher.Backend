@@ -28,7 +28,9 @@ The system follows a modular architecture with clear separation of responsibilit
 | Npgsql | PostgreSQL provider |
 | MediatR | Request handling and CQRS |
 | FluentValidation | Planned request validation |
-| JWT | Planned authentication and authorization |
+| ASP.NET Core Identity | User accounts, password hashing, email confirmation, and roles |
+| Resend | Transactional account emails |
+| ASP.NET Core Rate Limiting | Per-IP limits on authentication routes |
 
 *Additional technologies and packages will be introduced as development progresses.*
 
@@ -148,7 +150,7 @@ The backend is expected to support the following modules:
 - **Reports:** Generate detailed stock analysis reports.
 - **Notifications:** Deliver relevant updates to users.
 
-These modules represent the planned scope and are not necessarily implemented yet.
+Authentication includes registration, login, email confirmation, password reset, and the Investor/Admin roles. Other listed modules remain planned.
 
 ## AI Service Integration
 
@@ -215,6 +217,20 @@ Sensitive information must never be committed to the repository.
 The API currently reads the PostgreSQL connection string from the
 `MOASHER_CONNECTION` environment variable.
 
+Authentication also needs these local environment variables:
+
+- `Resend__ApiKey`: Resend API key.
+- `Resend__From`: sender address configured for the Resend account.
+- `AuthLinks__ApiBaseUrl`: public API base URL used in confirmation links.
+- `AuthLinks__ClientBaseUrl`: client application's base URL used in password-reset links.
+- `Jwt__Issuer` and `Jwt__Audience`: JWT issuer and audience.
+- `Jwt__SigningKey`: secret signing key (at least 32 characters); keep it in user secrets or the deployment secret manager.
+- `Jwt__AccessTokenMinutes` and `Jwt__RefreshTokenDays`: optional token lifetimes (defaults are 15 minutes and 30 days).
+
+Do not commit these values. Real delivery to arbitrary recipients requires a verified sending domain in Resend.
+
+Authentication routes are under `/api/auth`: `register`, `login`, `refresh`, `confirm-email`, `resend-confirmation`, `forgot-password`, and `reset-password`. Registration requires `FullName`, `Email`, `Password`, `ConfirmPassword`, and `PhoneNumber`. Email confirmation is required before sign-in. New accounts receive `Investor`. Login and refresh return ASP.NET Core Identity bearer tokens; a refresh token is invalidated when the user's security stamp changes.
+
 ### Local Development
 
 Set the environment variable before running the API.
@@ -223,6 +239,9 @@ Set the environment variable before running the API.
 
 ```powershell
 $env:MOASHER_CONNECTION="Host=localhost;Port=5432;Database=moaasher;Username=postgres;Password=YOUR_PASSWORD"
+```
+
+Set each Resend and AuthLinks variable in the same local environment or secret manager before using the email flows. Do not paste their values into chat.
 
 Production secrets should be managed through environment variables or an appropriate secrets management solution.
 
