@@ -18,6 +18,11 @@ public static class DependencyInjection
         services.AddScoped<IPriceImporter, CsvPriceImporter>();
         services.AddScoped<IAuthEmailService, AuthEmailService>();
         services.AddHostedService<RefreshTokenCleanupService>();
+        services.AddSingleton<PasswordResetEmailQueue>();
+        services.AddSingleton<IPasswordResetEmailQueue>(
+            serviceProvider => serviceProvider.GetRequiredService<PasswordResetEmailQueue>());
+        services.AddHostedService<PasswordResetEmailQueue>(
+            serviceProvider => serviceProvider.GetRequiredService<PasswordResetEmailQueue>());
         services.AddSingleton<IValidateOptions<ResendOptions>, ResendOptionsValidator>();
         services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
         services.AddSingleton<IValidateOptions<AuthLinkOptions>, AuthLinkOptionsValidator>();
