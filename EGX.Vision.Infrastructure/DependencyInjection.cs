@@ -16,6 +16,8 @@ public static class DependencyInjection
         bool isDevelopment = false)
     {
         services.AddScoped<IPriceImporter, CsvPriceImporter>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IAuthEmailService, AuthEmailService>();
         services.AddHostedService<RefreshTokenCleanupService>();
         services.AddSingleton<PasswordResetEmailQueue>();
