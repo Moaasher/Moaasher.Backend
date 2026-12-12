@@ -1,30 +1,32 @@
-﻿using EGX.Vision.Domain.Companies;
 using EGX.Vision.Domain.Market;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Text; 
-namespace EGX.Vision.Persistence.Configurations
+
+namespace EGX.Vision.Persistence.Configurations;
+
+internal sealed class DailyPriceConfiguration : IEntityTypeConfiguration<DailyPrice>
 {
-    internal sealed class DailyPriceConfiguration : IEntityTypeConfiguration<DailyPrice>
+    public void Configure(EntityTypeBuilder<DailyPrice> builder)
     {
-        public void Configure(EntityTypeBuilder<DailyPrice> b)
-        {
-            b.ToTable("daily_prices");
-            b.HasKey(x => x.Id);
+        builder.ToTable("daily_prices");
+        builder.HasKey(price => price.Id);
 
-            b.Property(x => x.Open).HasPrecision(18, 4);
-            b.Property(x => x.High).HasPrecision(18, 4);
-            b.Property(x => x.Low).HasPrecision(18, 4);
-            b.Property(x => x.Close).HasPrecision(18, 4);
-            b.HasOne(x => x.Company)
-             .WithMany()
-             .HasForeignKey(x => x.CompanyId)
-             .OnDelete(DeleteBehavior.Restrict);
-            b.HasIndex(x => new { x.CompanyId, x.Date }).IsUnique();
-
-           
-        }
+        builder.Property(price => price.Open).HasPrecision(
+            18,
+            4);
+        builder.Property(price => price.High).HasPrecision(
+            18,
+            4);
+        builder.Property(price => price.Low).HasPrecision(
+            18,
+            4);
+        builder.Property(price => price.Close).HasPrecision(
+            18,
+            4);
+        builder.HasOne(price => price.Company)
+            .WithMany()
+            .HasForeignKey(price => price.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(price => new { price.CompanyId, price.Date }).IsUnique();
     }
 }

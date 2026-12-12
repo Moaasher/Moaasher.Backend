@@ -1,4 +1,4 @@
-﻿using EGX.Vision.Application.Features.MarketData.DTOs;
+using EGX.Vision.Application.Features.MarketData.DTOs;
 using EGX.Vision.Domain.Market;
 
 namespace EGX.Vision.Application.Common.Interfaces;

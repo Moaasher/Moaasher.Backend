@@ -1,8 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+namespace EGX.Vision.Domain.Common;
 
-namespace EGX.Vision.Domain.Common
+public class DomainException : Exception
 {
-     public class DomainException(string message) : Exception(message);
+    public DomainException(string message)
+        : base(message)
+    {
+    }
 }
