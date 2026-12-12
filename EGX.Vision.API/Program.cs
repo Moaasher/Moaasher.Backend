@@ -49,16 +49,11 @@ builder.Services
             .Build());
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddAuthRateLimiting();
-
-builder.Services.AddOpenApi();
+builder.Services.AddSwaggerDocumentation();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi().AllowAnonymous();
-}
-
+app.UseSwaggerDocumentation();
 app.UseHttpsRedirection();
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseRateLimiter();
