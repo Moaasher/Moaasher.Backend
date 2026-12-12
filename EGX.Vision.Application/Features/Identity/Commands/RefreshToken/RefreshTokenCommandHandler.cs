@@ -44,6 +44,11 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
         {
             throw InvalidToken();
         }
+        if (user.IsDisabled || !await _identityService.IsAccessTokenCurrentAsync(user.Id, user.SecurityStamp, cancellationToken))
+        {
+            await _refreshTokenStore.RevokeAllForUserAsync(user.Id, now, cancellationToken);
+            throw InvalidToken();
+        }
 
         var pair = _tokenService.Create(
             user,
@@ -52,7 +57,8 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
                 cancellationToken),
             _tokenService.CreateRefreshToken(),
             now,
-            rotated.SessionExpiresAt);
+            rotated.SessionExpiresAt,
+            rotated.FamilyId);
         if (!await _refreshTokenStore.RotateAsync(
             request.RefreshToken,
             pair.RefreshToken,

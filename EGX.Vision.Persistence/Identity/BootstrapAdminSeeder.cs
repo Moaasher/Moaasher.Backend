@@ -72,7 +72,8 @@ public sealed class BootstrapAdminSeeder : IHostedService
                 Email = normalizedEmail,
                 UserName = normalizedEmail,
                 FullName = bootstrapAdmin.FullName.Trim(),
-                EmailConfirmed = true
+                EmailConfirmed = true,
+                CreatedAt = DateTimeOffset.UtcNow
             };
 
             var createResult = await userManager.CreateAsync(admin, bootstrapAdmin.Password);

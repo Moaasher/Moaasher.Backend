@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using EGX.Vision.Application.Common.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace EGX.Vision.Persistence.Identity;
 
@@ -84,6 +85,11 @@ public sealed class EfRefreshTokenStore : IRefreshTokenStore
             .SingleOrDefaultAsync(
                 refreshToken => refreshToken.TokenHash == tokenHash,
                 cancellationToken);
+        if (oldToken is not null)
+        {
+            await LockUserAsync(oldToken.UserId, cancellationToken);
+            oldToken = await _dbContext.RefreshTokens.SingleOrDefaultAsync(token => token.TokenHash == tokenHash, cancellationToken);
+        }
         if (oldToken is null
             || oldToken.ExpiresAt <= now
             || oldToken.SessionExpiresAt <= now)
@@ -108,7 +114,8 @@ public sealed class EfRefreshTokenStore : IRefreshTokenStore
             .Where(refreshToken =>
                 refreshToken.Id == oldToken.Id &&
                 refreshToken.RevokedAt == null &&
-                refreshToken.ExpiresAt > now)
+                refreshToken.ExpiresAt > now &&
+                refreshToken.SessionExpiresAt > now)
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(
@@ -137,6 +144,36 @@ public sealed class EfRefreshTokenStore : IRefreshTokenStore
         return true;
     }
 
+    public Task<bool> IsSessionActiveAsync(
+        Guid userId,
+        Guid familyId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        return _dbContext.RefreshTokens.AnyAsync(
+            token => token.UserId == userId
+                && token.FamilyId == familyId
+                && token.RevokedAt == null
+                && token.ExpiresAt > now
+                && token.SessionExpiresAt > now,
+            cancellationToken);
+    }
+
+    public async Task RevokeAllForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await LockUserAsync(userId, cancellationToken);
+        await _dbContext.RefreshTokens
+            .Where(token => token.UserId == userId && token.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, now), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public Task RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        return RevokeAllForUserAsync(userId, DateTimeOffset.UtcNow, cancellationToken);
+    }
+
     public async Task RevokeFamilyAsync(
         string refreshToken,
         DateTimeOffset now,
@@ -153,6 +190,8 @@ public sealed class EfRefreshTokenStore : IRefreshTokenStore
             return;
         }
 
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await LockUserAsync(token.UserId, cancellationToken);
         await _dbContext.RefreshTokens
             .Where(refreshToken =>
                 refreshToken.FamilyId == token.FamilyId
@@ -162,6 +201,7 @@ public sealed class EfRefreshTokenStore : IRefreshTokenStore
                     refreshToken => refreshToken.RevokedAt,
                     now),
                 cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public Task<int> DeleteExpiredAsync(
@@ -177,5 +217,12 @@ public sealed class EfRefreshTokenStore : IRefreshTokenStore
     {
         return Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
+    }
+
+    private async Task LockUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await _dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({userId.ToString()}, 0))",
+            cancellationToken);
     }
 }

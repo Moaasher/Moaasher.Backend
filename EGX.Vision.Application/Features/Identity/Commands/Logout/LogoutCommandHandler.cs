@@ -16,13 +16,14 @@ public sealed class LogoutCommandHandler : IRequestHandler<LogoutCommand>
         _timeProvider = timeProvider;
     }
 
-    public Task Handle(
+    public async Task Handle(
         LogoutCommand request,
         CancellationToken cancellationToken)
     {
-        return _refreshTokenStore.RevokeFamilyAsync(
+        var now = _timeProvider.GetUtcNow();
+        await _refreshTokenStore.RevokeFamilyAsync(
             request.RefreshToken,
-            _timeProvider.GetUtcNow(),
+            now,
             cancellationToken);
     }
 }

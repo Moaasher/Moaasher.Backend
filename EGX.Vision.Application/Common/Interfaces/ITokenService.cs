@@ -9,5 +9,6 @@ public interface ITokenService
         IEnumerable<string> roles,
         string refreshToken,
         DateTimeOffset now,
-        DateTimeOffset? sessionExpiresAt = null);
+        DateTimeOffset? sessionExpiresAt,
+        Guid sessionId);
 }

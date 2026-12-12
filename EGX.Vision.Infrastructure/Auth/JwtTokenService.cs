@@ -35,7 +35,8 @@ public sealed class JwtTokenService : ITokenService
         IEnumerable<string> roles,
         string refreshToken,
         DateTimeOffset now,
-        DateTimeOffset? sessionExpiresAt = null)
+        DateTimeOffset? sessionExpiresAt,
+        Guid sessionId)
     {
         var settings = _options.Value;
         var expires = now.AddMinutes(settings.AccessTokenMinutes);
@@ -43,7 +44,9 @@ public sealed class JwtTokenService : ITokenService
         {
             new Claim(
                 JwtRegisteredClaimNames.Sub,
-                user.Id.ToString())
+                user.Id.ToString()),
+            new Claim(JwtRegisteredClaimNames.Sid, sessionId.ToString()),
+            new Claim("security_stamp", user.SecurityStamp)
         };
         claims.AddRange(roles.Select(
             role => new Claim(

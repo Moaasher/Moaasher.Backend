@@ -26,10 +26,12 @@ public sealed class JwtTokenServiceTests
         }));
 
         var pair = service.Create(
-            new IdentityUserData(userId, "admin@example.com", "Admin", true),
+            new IdentityUserData(userId, "admin@example.com", "Admin", true, "test-security-stamp"),
             ["Admin"],
             "refresh",
-            now);
+            now,
+            null,
+            Guid.NewGuid());
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(
             pair.AccessToken,
             new TokenValidationParameters
@@ -48,6 +50,7 @@ public sealed class JwtTokenServiceTests
 
         Assert.True(result.IsValid, result.Exception?.ToString());
         Assert.Equal(userId.ToString(), result.ClaimsIdentity?.FindFirst("sub")?.Value);
+        Assert.Equal("test-security-stamp", result.ClaimsIdentity?.FindFirst("security_stamp")?.Value);
         Assert.True(result.ClaimsIdentity?.HasClaim(ClaimTypes.Role, "Admin"));
     }
 }

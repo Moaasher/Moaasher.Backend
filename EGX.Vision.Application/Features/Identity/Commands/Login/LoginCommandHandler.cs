@@ -45,7 +45,9 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, TokenPai
                 user.Id,
                 cancellationToken),
             _tokenService.CreateRefreshToken(),
-            now);
+            now,
+            null,
+            family);
         await _refreshTokenStore.SaveAsync(
             user.Id,
             family,

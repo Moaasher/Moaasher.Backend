@@ -2,7 +2,8 @@ namespace EGX.Vision.Application.Common.Interfaces;
 
 public sealed record IdentityOperationResult(
     bool Succeeded,
-    IReadOnlyList<string> Errors)
+    IReadOnlyList<string> Errors,
+    bool IsPasswordPolicyFailure = false)
 {
     public static IdentityOperationResult Success()
     {
@@ -16,5 +17,10 @@ public sealed record IdentityOperationResult(
         return new IdentityOperationResult(
             false,
             errors.ToArray());
+    }
+
+    public static IdentityOperationResult PasswordPolicyFailure(IEnumerable<string> errors)
+    {
+        return new IdentityOperationResult(false, errors.ToArray(), IsPasswordPolicyFailure: true);
     }
 }

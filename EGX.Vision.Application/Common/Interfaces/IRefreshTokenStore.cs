@@ -22,6 +22,16 @@ public interface IRefreshTokenStore
         DateTimeOffset now,
         CancellationToken cancellationToken);
 
+    Task<bool> IsSessionActiveAsync(
+        Guid userId,
+        Guid familyId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    Task RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task RevokeAllForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+
     Task RevokeFamilyAsync(
         string refreshToken,
         DateTimeOffset now,
