@@ -20,8 +20,10 @@ public sealed class LoggingEmailSender : IEmailSender
     {
         cancellationToken.ThrowIfCancellationRequested();
         _logger.LogInformation(
-            "Development email suppressed for subject {Subject}.",
-            subject);
+        "DEV email: {Subject} {Body}",
+        subject,
+        htmlBody);
+
         return Task.CompletedTask;
     }
 }
