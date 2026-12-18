@@ -62,6 +62,7 @@ public static class DependencyInjection
             EfDailyPriceImportRepository>();
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IRefreshTokenStore, EfRefreshTokenStore>();
+        services.AddScoped<IEmailCodeService, EmailCodeService>();
 
         return services;
     }
