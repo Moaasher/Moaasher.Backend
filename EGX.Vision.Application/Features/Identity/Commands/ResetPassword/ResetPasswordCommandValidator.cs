@@ -6,9 +6,9 @@ public sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPassw
 {
     public ResetPasswordCommandValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().EmailAddress();
-        RuleFor(x => x.Token).NotEmpty();
-        RuleFor(x => x.NewPassword).MinimumLength(10);
+        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
+        RuleFor(x => x.Code).NotEmpty().Matches("^[0-9]{6}$");
+        RuleFor(x => x.NewPassword).NotEmpty().MinimumLength(10);
         RuleFor(x => x.ConfirmPassword).Equal(x => x.NewPassword);
     }
 }

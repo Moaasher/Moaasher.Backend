@@ -6,8 +6,8 @@ public sealed class ConfirmEmailCommandValidator : AbstractValidator<ConfirmEmai
 {
     public ConfirmEmailCommandValidator()
     {
-        RuleFor(x => x.UserId).NotEmpty();
-        RuleFor(x => x.Token).NotEmpty();
+        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
+        RuleFor(x => x.Code).NotEmpty().Matches("^[0-9]{6}$");
         RuleFor(x => x.FullName).NotEmpty().Length(2, 200);
         RuleFor(x => x.Password).NotEmpty().MinimumLength(10);
         RuleFor(x => x.ConfirmPassword).Equal(x => x.Password);

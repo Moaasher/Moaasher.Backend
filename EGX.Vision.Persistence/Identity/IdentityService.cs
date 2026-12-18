@@ -1,10 +1,8 @@
-using System.Text;
 using System.Security.Cryptography;
 using System.Collections.Concurrent;
 using EGX.Vision.Application.Common.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 
 namespace EGX.Vision.Persistence.Identity;
 
@@ -119,9 +117,7 @@ public sealed class IdentityService : IIdentityService
     {
         LastOperationErrors = [];
         var user = await _userManager.FindByIdAsync(id.ToString());
-        if (user is null || !TryDecode(
-            token,
-            out var decoded))
+        if (user is null || string.IsNullOrWhiteSpace(token))
         {
             return false;
         }
@@ -137,7 +133,7 @@ public sealed class IdentityService : IIdentityService
             await transaction.RollbackAsync(CancellationToken.None);
             return false;
         }
-        var confirmed = await _userManager.ConfirmEmailAsync(user, decoded);
+        var confirmed = await _userManager.ConfirmEmailAsync(user, token);
         if (!confirmed.Succeeded)
         {
             await transaction.RollbackAsync(CancellationToken.None);
@@ -188,9 +184,7 @@ public sealed class IdentityService : IIdentityService
         CancellationToken cancellationToken)
     {
         var user = await _userManager.FindByEmailAsync(email.Trim());
-        if (user is null || !user.EmailConfirmed || !TryDecode(
-            token,
-            out var decoded))
+        if (user is null || !user.EmailConfirmed || string.IsNullOrWhiteSpace(token))
         {
             return IdentityOperationResult.Failure(["The reset link is invalid or expired."]);
         }
@@ -204,7 +198,7 @@ public sealed class IdentityService : IIdentityService
         {
             var result = await _userManager.ResetPasswordAsync(
                 user,
-                decoded,
+                token,
                 newPassword);
             if (!result.Succeeded)
             {
@@ -406,19 +400,4 @@ public sealed class IdentityService : IIdentityService
         return admins.Any(admin => !admin.IsDisabled && admin.Id != userId);
     }
 
-    private static bool TryDecode(
-        string token,
-        out string decoded)
-    {
-        try
-        {
-            decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
-            return true;
-        }
-        catch (FormatException)
-        {
-            decoded = string.Empty;
-            return false;
-        }
-    }
 }

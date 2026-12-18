@@ -67,7 +67,7 @@ public sealed class PasswordResetEmailQueue : BackgroundService, IPasswordResetE
             catch (Exception exception)
             {
                 _logger.LogError(
-                    "Failed to process a password-reset email. Failure type: {FailureType}.",
+                    "Failed to process an authentication email. Failure type: {FailureType}.",
                     exception.GetType().Name);
             }
         }
@@ -77,6 +77,7 @@ public sealed class PasswordResetEmailQueue : BackgroundService, IPasswordResetE
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var emailCodes = scope.ServiceProvider.GetRequiredService<IEmailCodeService>();
         var authEmails = scope.ServiceProvider.GetRequiredService<IAuthEmailService>();
         var user = await identity.FindByEmailAsync(job.Email, cancellationToken);
         if (user is null)
@@ -84,11 +85,15 @@ public sealed class PasswordResetEmailQueue : BackgroundService, IPasswordResetE
 
         if (job.Type == AuthEmailJobType.PasswordReset)
         {
-            if (!user.EmailConfirmed)
-                return;
-            var resetToken = await identity.GeneratePasswordResetTokenAsync(user.Email, cancellationToken);
-            if (resetToken is not null)
-                await authEmails.SendPasswordResetAsync(user.Email, resetToken, cancellationToken);
+            if (user.EmailConfirmed)
+            {
+                var code = await emailCodes.IssueAsync(
+                    user.Id,
+                    EmailCodePurpose.ResetPassword,
+                    cancellationToken);
+                if (code is not null)
+                    await authEmails.SendPasswordResetCodeAsync(user.Email, code, cancellationToken);
+            }
             return;
         }
 
@@ -99,9 +104,12 @@ public sealed class PasswordResetEmailQueue : BackgroundService, IPasswordResetE
             return;
         }
 
-        var confirmationToken = await identity.GenerateEmailConfirmationTokenAsync(user.Email, cancellationToken);
-        if (confirmationToken is not null)
-            await authEmails.SendConfirmationAsync(user.Id, user.Email, confirmationToken, cancellationToken);
+        var confirmationCode = await emailCodes.IssueAsync(
+            user.Id,
+            EmailCodePurpose.ConfirmEmail,
+            cancellationToken);
+        if (confirmationCode is not null)
+            await authEmails.SendConfirmationCodeAsync(user.Email, confirmationCode, cancellationToken);
     }
 
     private sealed record AuthEmailJob(string Email, AuthEmailJobType Type, Guid Id)

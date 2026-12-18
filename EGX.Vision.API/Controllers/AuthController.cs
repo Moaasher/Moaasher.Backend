@@ -65,8 +65,8 @@ public sealed class AuthController : ControllerBase
     {
         await _sender.Send(
             new ConfirmEmailCommand(
-                request.UserId,
-                request.Token,
+                request.Email,
+                request.Code,
                 request.FullName,
                 request.Password,
                 request.ConfirmPassword,
@@ -196,7 +196,7 @@ public sealed class AuthController : ControllerBase
         await _sender.Send(
             new ResetPasswordCommand(
                 request.Email,
-                request.Token,
+                request.Code,
                 request.NewPassword,
                 request.ConfirmPassword),
             cancellationToken);

@@ -2,15 +2,14 @@ namespace EGX.Vision.Application.Common.Interfaces;
 
 public interface IAuthEmailService
 {
-    Task SendConfirmationAsync(
-        Guid userId,
+    Task SendConfirmationCodeAsync(
         string email,
-        string token,
+        string code,
         CancellationToken cancellationToken);
 
-    Task SendPasswordResetAsync(
+    Task SendPasswordResetCodeAsync(
         string email,
-        string token,
+        string code,
         CancellationToken cancellationToken);
 
     Task SendRegistrationAttemptNoticeAsync(
