@@ -30,34 +30,32 @@ public static class DependencyInjection
             serviceProvider => serviceProvider.GetRequiredService<PasswordResetEmailQueue>());
         services.AddHostedService<PasswordResetEmailQueue>(
             serviceProvider => serviceProvider.GetRequiredService<PasswordResetEmailQueue>());
-        services.AddSingleton<IValidateOptions<ResendOptions>, ResendOptionsValidator>();
+        services.AddSingleton<IValidateOptions<BrevoOptions>, BrevoOptionsValidator>();
         services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
         services.AddSingleton<IValidateOptions<AuthLinkOptions>>(_ => new AuthLinkOptionsValidator(isDevelopment));
         services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SectionName).ValidateOnStart();
         services.AddOptions<AuthLinkOptions>().BindConfiguration(AuthLinkOptions.SectionName).ValidateOnStart();
-        if (!isDevelopment)
+
+        var hasBrevoApiKey = !string.IsNullOrWhiteSpace(
+            configuration[$"{BrevoOptions.SectionName}:ApiKey"]);
+        if (!isDevelopment || hasBrevoApiKey)
         {
-            services.AddOptions<ResendOptions>().BindConfiguration(ResendOptions.SectionName).ValidateOnStart();
+            services.AddOptions<BrevoOptions>()
+                .BindConfiguration(BrevoOptions.SectionName)
+                .ValidateOnStart();
         }
 
         services.AddScoped<ITokenService, JwtTokenService>();
-        if (isDevelopment)
+        if (isDevelopment && !hasBrevoApiKey)
         {
             services.AddSingleton<IEmailSender, LoggingEmailSender>();
         }
         else
         {
-            services.AddHttpClient<IEmailSender, ResendEmailSender>((serviceProvider, client) =>
+            services.AddHttpClient<IEmailSender, BrevoEmailSender>((_, client) =>
             {
-                var resendOptions = serviceProvider
-                    .GetRequiredService<IOptions<ResendOptions>>()
-                    .Value;
-                client.BaseAddress = new Uri("https://api.resend.com/");
+                client.BaseAddress = new Uri("https://api.brevo.com/");
                 client.Timeout = TimeSpan.FromSeconds(15);
-                client.DefaultRequestHeaders.Authorization =
-                    new System.Net.Http.Headers.AuthenticationHeaderValue(
-                        "Bearer",
-                        resendOptions.ApiKey);
             });
         }
 
