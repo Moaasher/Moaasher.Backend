@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text;
 using EGX.Vision.Application.Common.Interfaces;
 using EGX.Vision.Infrastructure.Auth;
 using Microsoft.Extensions.Options;
@@ -18,18 +17,14 @@ public sealed class AuthEmailService : IAuthEmailService
         _authLinkOptions = authLinkOptions;
     }
 
-    public Task SendConfirmationAsync(
-        Guid userId,
+    public Task SendConfirmationCodeAsync(
         string email,
-        string token,
+        string code,
         CancellationToken cancellationToken)
     {
-        var encoded = EncodeToken(token);
-        var url =
-            $"{_authLinkOptions.Value.ClientBaseUrl.TrimEnd('/')}/confirm-email" +
-            $"#userId={Uri.EscapeDataString(userId.ToString())}&token={encoded}";
+        var url = $"{_authLinkOptions.Value.ClientBaseUrl.TrimEnd('/')}/confirm-email";
         var htmlBody =
-            "<p>Hello,</p>" +
+            $"<p>Your email confirmation code is <strong>{WebUtility.HtmlEncode(code)}</strong>.</p>" +
             $"<p><a href=\"{WebUtility.HtmlEncode(url)}\">Confirm your email address</a></p>";
         return _emailSender.SendAsync(
             email,
@@ -38,19 +33,19 @@ public sealed class AuthEmailService : IAuthEmailService
             cancellationToken);
     }
 
-    public Task SendPasswordResetAsync(
+    public Task SendPasswordResetCodeAsync(
         string email,
-        string token,
+        string code,
         CancellationToken cancellationToken)
     {
-        var encoded = EncodeToken(token);
-        var url =
-            $"{_authLinkOptions.Value.ClientBaseUrl.TrimEnd('/')}/reset-password" +
-            $"#email={Uri.EscapeDataString(email)}&token={encoded}";
+        var url = $"{_authLinkOptions.Value.ClientBaseUrl.TrimEnd('/')}/reset-password";
+        var htmlBody =
+            $"<p>Your password reset code is <strong>{WebUtility.HtmlEncode(code)}</strong>.</p>" +
+            $"<p><a href=\"{WebUtility.HtmlEncode(url)}\">Reset your password</a></p>";
         return _emailSender.SendAsync(
             email,
             "Reset your Moasher password",
-            $"<p><a href=\"{WebUtility.HtmlEncode(url)}\">Reset your password</a></p>",
+            htmlBody,
             cancellationToken);
     }
 
@@ -66,15 +61,4 @@ public sealed class AuthEmailService : IAuthEmailService
             cancellationToken);
     }
 
-    private static string EncodeToken(string token)
-    {
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(token))
-            .TrimEnd('=')
-            .Replace(
-                '+',
-                '-')
-            .Replace(
-                '/',
-                '_');
-    }
 }

@@ -1,14 +1,15 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using EGX.Vision.Application.Common.Interfaces;
 using EGX.Vision.Infrastructure.Auth;
+using EGX.Vision.Persistence;
 using EGX.Vision.Persistence.Identity;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.AspNetCore.WebUtilities;
 
 namespace EGX.Vision.Infrastructure.Tests.Identity;
 
@@ -42,7 +43,7 @@ public sealed class SecurityApiIntegrationTests : IClassFixture<SecurityApiFacto
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
         var resetToken = await identity.GeneratePasswordResetTokenAsync(login.Email, CancellationToken.None);
         Assert.NotNull(resetToken);
-        var result = await identity.ResetPasswordAsync(login.Email, Encode(resetToken), "New-Password123!", CancellationToken.None);
+        var result = await identity.ResetPasswordAsync(login.Email, resetToken!, "New-Password123!", CancellationToken.None);
         Assert.True(result.Succeeded, string.Join("; ", result.Errors));
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAuthorized(HttpMethod.Post, "/api/auth/logout-all", login.AccessToken)).StatusCode);
     }
@@ -104,14 +105,11 @@ public sealed class SecurityApiIntegrationTests : IClassFixture<SecurityApiFacto
         Assert.NotNull(user);
         Assert.False(user!.EmailConfirmed);
         Assert.Null(await LoginResponse(email, "Pending-Password123!"));
-        var confirmationToken = await identity.GenerateEmailConfirmationTokenAsync(email, CancellationToken.None);
-        Assert.NotNull(confirmationToken);
-        var rawToken = confirmationToken!;
-        var protectedToken = Encode(rawToken);
+        var code = await WaitForCodeAsync(email);
         var confirm = await _client.PostAsJsonAsync("/api/auth/confirm-email", new
         {
-            userId = user.Id,
-            token = protectedToken,
+            email,
+            code,
             fullName = "Confirmed Person",
             password = "Confirmed-Password123!",
             confirmPassword = "Confirmed-Password123!",
@@ -119,7 +117,152 @@ public sealed class SecurityApiIntegrationTests : IClassFixture<SecurityApiFacto
         });
         var confirmationBody = await confirm.Content.ReadAsStringAsync();
         Assert.True(confirm.StatusCode == HttpStatusCode.OK, $"Confirmation failed with {(int)confirm.StatusCode}: {confirmationBody}");
+        using var confirmedScope = _factory.Services.CreateScope();
+        var confirmedIdentity = confirmedScope.ServiceProvider.GetRequiredService<IIdentityService>();
+        Assert.True((await confirmedIdentity.FindByEmailAsync(email, CancellationToken.None))!.EmailConfirmed);
         Assert.NotNull(await LoginResponse(email, "Confirmed-Password123!"));
+    }
+
+    [Fact]
+    public async Task ResetPassword_UsesEmailCodeAndWeakPasswordDoesNotConsumeCode()
+    {
+        var user = await CreateUser("Investor");
+        var forgot = await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email = user.Email });
+        Assert.Equal(HttpStatusCode.Accepted, forgot.StatusCode);
+        var code = await WaitForCodeAsync(user.Email!);
+
+        var weakPassword = await _client.PostAsJsonAsync("/api/auth/reset-password", new
+        {
+            email = user.Email,
+            code,
+            newPassword = "WeakPassword123",
+            confirmPassword = "WeakPassword123"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, weakPassword.StatusCode);
+
+        var reset = await _client.PostAsJsonAsync("/api/auth/reset-password", new
+        {
+            email = user.Email,
+            code,
+            newPassword = "New-Password123!",
+            confirmPassword = "New-Password123!"
+        });
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        Assert.Null(await LoginResponse(user.Email!, "Current-Password123!"));
+        Assert.NotNull(await LoginResponse(user.Email!, "New-Password123!"));
+    }
+
+    [Fact]
+    public async Task ResetPassword_UnknownWrongAndExpiredCodesUseSameGenericError()
+    {
+        var user = await CreateUser("Investor");
+        await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email = user.Email });
+        var code = await WaitForCodeAsync(user.Email!);
+        var wrongCode = code == "000000" ? "000001" : "000000";
+
+        var wrongResponse = await _client.PostAsJsonAsync("/api/auth/reset-password", new
+        {
+            email = user.Email,
+            code = wrongCode,
+            newPassword = "New-Password123!",
+            confirmPassword = "New-Password123!"
+        });
+        var unknownResponse = await _client.PostAsJsonAsync("/api/auth/reset-password", new
+        {
+            email = NewEmail(),
+            code,
+            newPassword = "New-Password123!",
+            confirmPassword = "New-Password123!"
+        });
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await dbContext.EmailCodes
+                .Where(entry => entry.UserId == user.Id && entry.Purpose == EmailCodePurpose.ResetPassword)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    entry => entry.ExpiresAt,
+                    DateTimeOffset.UtcNow.AddMinutes(-1)));
+        }
+        var expiredResponse = await _client.PostAsJsonAsync("/api/auth/reset-password", new
+        {
+            email = user.Email,
+            code,
+            newPassword = "New-Password123!",
+            confirmPassword = "New-Password123!"
+        });
+
+        var wrongError = await ReadIdentityErrorAsync(wrongResponse);
+        var unknownError = await ReadIdentityErrorAsync(unknownResponse);
+        var expiredError = await ReadIdentityErrorAsync(expiredResponse);
+        Assert.Equal(HttpStatusCode.BadRequest, wrongResponse.StatusCode);
+        Assert.Equal(wrongError.Title, unknownError.Title);
+        Assert.Equal(wrongError.Errors, unknownError.Errors);
+        Assert.Equal(wrongError.Title, expiredError.Title);
+        Assert.Equal(wrongError.Errors, expiredError.Errors);
+        Assert.Equal("The code is invalid or expired.", wrongError.Title);
+    }
+
+    [Fact]
+    public async Task EmailCode_RejectsCorrectCodeAfterFiveConcurrentWrongAttempts()
+    {
+        var user = await CreateUser("Investor");
+        string? code;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var codes = scope.ServiceProvider.GetRequiredService<IEmailCodeService>();
+            code = await codes.IssueAsync(user.Id, EmailCodePurpose.ResetPassword, CancellationToken.None);
+        }
+        Assert.NotNull(code);
+        var wrongCode = code == "000000" ? "000001" : "000000";
+        var attempts = Enumerable.Range(0, 10).Select(async _ =>
+        {
+            using var scope = _factory.Services.CreateScope();
+            var codes = scope.ServiceProvider.GetRequiredService<IEmailCodeService>();
+            return await codes.VerifyAsync(
+                user.Id,
+                EmailCodePurpose.ResetPassword,
+                wrongCode,
+                CancellationToken.None);
+        });
+
+        Assert.All(await Task.WhenAll(attempts), Assert.Null);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var codes = scope.ServiceProvider.GetRequiredService<IEmailCodeService>();
+            Assert.Null(await codes.VerifyAsync(
+                user.Id,
+                EmailCodePurpose.ResetPassword,
+                code!,
+                CancellationToken.None));
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var stored = await dbContext.EmailCodes.SingleAsync(
+                entry => entry.UserId == user.Id && entry.Purpose == EmailCodePurpose.ResetPassword);
+            Assert.Equal(EmailCodeService.MaximumAttempts, stored.Attempts);
+        }
+    }
+
+    [Fact]
+    public async Task EmailCode_AllowsAtMostFiveSendsPerHourPerPurpose()
+    {
+        var user = await CreateUser("Investor");
+        using var scope = _factory.Services.CreateScope();
+        var codes = scope.ServiceProvider.GetRequiredService<IEmailCodeService>();
+
+        for (var i = 0; i < EmailCodeService.MaximumSendsPerHour; i++)
+            Assert.Matches("^[0-9]{6}$", await codes.IssueAsync(
+                user.Id,
+                EmailCodePurpose.ResetPassword,
+                CancellationToken.None));
+
+        Assert.Null(await codes.IssueAsync(
+            user.Id,
+            EmailCodePurpose.ResetPassword,
+            CancellationToken.None));
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var stored = await dbContext.EmailCodes.SingleAsync(
+            entry => entry.UserId == user.Id && entry.Purpose == EmailCodePurpose.ResetPassword);
+        Assert.Equal(EmailCodeService.MaximumSendsPerHour, stored.RecentSendTimes.Length);
     }
 
     [Fact]
@@ -248,9 +391,35 @@ public sealed class SecurityApiIntegrationTests : IClassFixture<SecurityApiFacto
         return null;
     }
 
-    private static string NewEmail() => $"integration-{Guid.NewGuid():N}@example.invalid";
+    private async Task<string> WaitForCodeAsync(string email)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            var message = _factory.EmailSender.Messages.LastOrDefault(
+                item => string.Equals(item.Recipient, email, StringComparison.OrdinalIgnoreCase));
+            if (message is not null)
+            {
+                var match = Regex.Match(message.HtmlBody, "(?<![0-9])[0-9]{6}(?![0-9])");
+                if (match.Success)
+                    return match.Value;
+            }
+            await Task.Delay(25);
+        }
 
-    private static string Encode(string token) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        Assert.Fail($"No email code was sent to {email}.");
+        return string.Empty;
+    }
+
+    private static async Task<(string Title, string[] Errors)> ReadIdentityErrorAsync(HttpResponseMessage response)
+    {
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+        var root = document.RootElement;
+        return (
+            root.GetProperty("title").GetString()!,
+            root.GetProperty("errors").EnumerateArray().Select(error => error.GetString()!).ToArray());
+    }
+
+    private static string NewEmail() => $"integration-{Guid.NewGuid():N}@example.invalid";
 
     public void Dispose() => _client.Dispose();
 

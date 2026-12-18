@@ -1,7 +1,9 @@
 # Flutter API changes
 
-- `POST /api/auth/register` now accepts `{ "email": "..." }` only. Password and profile values are no longer accepted during registration.
-- `POST /api/auth/confirm-email` now accepts `userId`, `token`, `fullName`, `password`, `confirmPassword`, and `phoneNumber`. The email confirmation token remains in the URL fragment; the Flutter app should collect the remaining values and submit them to this endpoint. Password policy validation applies here.
+- `POST /api/auth/register` accepts `{ "email": "..." }` only. Password and profile values are not accepted during registration.
+- `POST /api/auth/confirm-email` accepts `email`, `code`, `fullName`, `password`, `confirmPassword`, and `phoneNumber`. The six-digit code is sent by email, expires after 10 minutes, and must be submitted with the account details. Password policy validation applies here.
+- `POST /api/auth/forgot-password` sends a six-digit reset code to a confirmed account. `POST /api/auth/reset-password` accepts `email`, `code`, `newPassword`, and `confirmPassword`.
+- Email codes allow at most five verification attempts and five sends per user and purpose per hour. Unknown emails, invalid codes, and expired codes use the same generic error response.
 - A successful registration or duplicate-email attempt returns the same generic `202 Accepted` response. Registration email is sent asynchronously; clients must not infer account existence from response content.
 - New authenticated endpoints: `POST /api/auth/change-password` (`currentPassword`, `newPassword`, `confirmPassword`); `POST /api/auth/logout-all`.
 - New Admin endpoint: `PUT /api/admin/users/{userId}/status` with `{ "isDisabled": true|false }`.

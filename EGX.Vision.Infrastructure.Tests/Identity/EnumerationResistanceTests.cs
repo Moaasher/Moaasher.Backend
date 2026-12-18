@@ -44,37 +44,65 @@ public sealed class EnumerationResistanceTests
     }
 
     [Fact]
-    public async Task ResetPassword_InvalidTokenUsesGenericResponse()
+    public async Task ResetPassword_InvalidCodeUsesGenericResponse()
     {
-        var identity = new StubIdentityService
-        {
-            ResetResult = IdentityOperationResult.Failure(["The reset link is invalid or expired."])
-        };
-        var handler = new ResetPasswordCommandHandler(identity);
+        var identity = new StubIdentityService();
+        var emailCodes = new StubEmailCodeService();
+        var handler = new ResetPasswordCommandHandler(identity, emailCodes);
 
         var exception = await Assert.ThrowsAsync<IdentityActionException>(() => handler.Handle(
-            new ResetPasswordCommand("person@example.com", "bad-token", "Password123!", "Password123!"),
+            new ResetPasswordCommand("person@example.com", "123456", "Password123!", "Password123!"),
             CancellationToken.None));
 
-        Assert.Equal("The reset link is invalid or expired.", exception.Title);
-        Assert.Equal(["The reset link is invalid or expired."], exception.Errors);
+        Assert.Equal("The code is invalid or expired.", exception.Title);
+        Assert.Equal(["The code is invalid or expired."], exception.Errors);
     }
 
     [Fact]
-    public async Task ResetPassword_PreservesPasswordPolicyErrors()
+    public async Task ResetPassword_PreservesPasswordPolicyErrorsWithoutDeletingCode()
     {
         var identity = new StubIdentityService
         {
             ResetResult = IdentityOperationResult.PasswordPolicyFailure(["Password must contain a digit."])
         };
-        var handler = new ResetPasswordCommandHandler(identity);
+        var emailCodes = new StubEmailCodeService
+        {
+            Verification = new EmailCodeVerification(
+                Guid.NewGuid(),
+                EmailCodePurpose.ResetPassword,
+                "hashed-code")
+        };
+        var handler = new ResetPasswordCommandHandler(identity, emailCodes);
 
         var exception = await Assert.ThrowsAsync<IdentityActionException>(() => handler.Handle(
-            new ResetPasswordCommand("person@example.com", "valid-token", "weak", "weak"),
+            new ResetPasswordCommand("person@example.com", "123456", "weak", "weak"),
             CancellationToken.None));
 
         Assert.Equal("The new password does not meet the password policy.", exception.Title);
         Assert.Equal(["Password must contain a digit."], exception.Errors);
+        Assert.False(emailCodes.Deleted);
+    }
+
+    private sealed class StubEmailCodeService : IEmailCodeService
+    {
+        public EmailCodeVerification? Verification { get; init; }
+        public bool Deleted { get; private set; }
+
+        public Task<string?> IssueAsync(Guid userId, EmailCodePurpose purpose, CancellationToken cancellationToken) =>
+            Task.FromResult<string?>(null);
+
+        public Task<EmailCodeVerification?> VerifyAsync(
+            Guid userId,
+            EmailCodePurpose purpose,
+            string code,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(Verification);
+
+        public Task DeleteAsync(EmailCodeVerification verification, CancellationToken cancellationToken)
+        {
+            Deleted = true;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class RecordingRegistrationQueue : IRegistrationNoticeQueue
@@ -103,11 +131,12 @@ public sealed class EnumerationResistanceTests
 
         public Task<RegisterResult> RegisterAsync(string email, CancellationToken cancellationToken) => Task.FromResult(RegisterResult);
         public Task<IdentityUserData?> FindByIdAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<IdentityUserData?> FindByEmailAsync(string email, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IdentityUserData?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
+            Task.FromResult<IdentityUserData?>(new IdentityUserData(Guid.NewGuid(), email, "Person", true, "stamp", false));
         public Task<bool> ConfirmEmailAsync(Guid id, string token, string fullName, string password, string phoneNumber, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> DeleteUnconfirmedUsersAsync(DateTimeOffset createdBefore, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<string?> GenerateEmailConfirmationTokenAsync(string email, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<string?> GeneratePasswordResetTokenAsync(string email, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<string?> GeneratePasswordResetTokenAsync(string email, CancellationToken cancellationToken) => Task.FromResult<string?>("identity-reset-token");
         public Task<IdentityOperationResult> ResetPasswordAsync(string email, string token, string newPassword, CancellationToken cancellationToken) => Task.FromResult(ResetResult);
         public Task<IdentityUserData?> ValidateCredentialsAsync(string email, string password, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<string>> GetRolesAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();

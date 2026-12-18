@@ -300,6 +300,42 @@ namespace EGX.Vision.Persistence.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("EGX.Vision.Persistence.Identity.EmailCode", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Purpose")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("purpose");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.PrimitiveCollection<DateTimeOffset[]>("RecentSendTimes")
+                        .IsRequired()
+                        .HasColumnType("timestamp with time zone[]")
+                        .HasColumnName("recent_send_times");
+
+                    b.HasKey("UserId", "Purpose")
+                        .HasName("pk_email_codes");
+
+                    b.ToTable("email_codes", (string)null);
+                });
+
             modelBuilder.Entity("EGX.Vision.Persistence.Identity.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -545,6 +581,16 @@ namespace EGX.Vision.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_price_import_runs_companies_company_id");
+                });
+
+            modelBuilder.Entity("EGX.Vision.Persistence.Identity.EmailCode", b =>
+                {
+                    b.HasOne("EGX.Vision.Persistence.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_email_codes_asp_net_users_user_id");
                 });
 
             modelBuilder.Entity("EGX.Vision.Persistence.Identity.RefreshToken", b =>

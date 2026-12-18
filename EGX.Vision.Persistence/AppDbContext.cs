@@ -18,6 +18,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
     public DbSet<PriceImportRun> PriceImportRuns => Set<PriceImportRun>();
     public DbSet<PriceImportIssue> PriceImportIssues => Set<PriceImportIssue>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

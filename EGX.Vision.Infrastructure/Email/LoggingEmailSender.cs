@@ -19,10 +19,7 @@ public sealed class LoggingEmailSender : IEmailSender
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _logger.LogInformation(
-        "DEV email: {Subject} {Body}",
-        subject,
-        htmlBody);
+        _logger.LogInformation("DEV email suppressed: {Subject}", subject);
 
         return Task.CompletedTask;
     }
