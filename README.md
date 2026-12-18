@@ -224,11 +224,11 @@ Authentication configuration is read from configuration providers, including env
 - `Jwt__SigningKey`: secret signing key (at least 32 characters); keep it in user secrets or the deployment secret manager.
 - `Jwt__AccessTokenMinutes`, `Jwt__RefreshTokenIdleDays`, and `Jwt__RefreshTokenAbsoluteDays`: optional token lifetimes (defaults are 15 minutes, 7 days idle, and 30 days absolute).
 - `BootstrapAdmin__Email`, `BootstrapAdmin__Password`, and optionally `BootstrapAdmin__FullName`: credentials for creating the first Admin account when the database has no Admin. Store the password as a secret.
-- `Resend__ApiKey` and `Resend__From`: required for email delivery outside Development. Development logs that email was suppressed and does not need Resend credentials.
+- `Brevo__ApiKey`, `Brevo__SenderEmail`, and `Brevo__SenderName`: required for email delivery outside Development. Development logs that email was suppressed and does not need Brevo credentials unless you want to send real test emails.
 
-Do not commit these values. Real delivery to arbitrary recipients requires a verified sending domain in Resend.
+Do not commit these values. Real delivery requires a verified sender in Brevo.
 
-Authentication routes are under `/api/auth`: `register`, `login`, `refresh`, `logout`, `confirm-email`, `resend-confirmation`, `forgot-password`, and `reset-password`. Registration requires `FullName`, `Email`, `Password`, `ConfirmPassword`, and `PhoneNumber`. Email confirmation is required before sign-in. New accounts receive `Investor`. Login and refresh return a JWT access token and a rotating opaque refresh token. Password reset requests are queued for background processing and always return the same accepted response; password reset revokes the user's active refresh tokens.
+Authentication routes are under `/api/auth`: `register`, `login`, `refresh`, `logout`, `confirm-email`, `resend-confirmation`, `forgot-password`, and `reset-password`. Registration accepts only `Email`; confirmation accepts `Email`, a six-digit `Code`, `FullName`, `Password`, `ConfirmPassword`, and `PhoneNumber`. Confirmation and password-reset codes expire after 10 minutes. Email confirmation is required before sign-in. New accounts receive `Investor`. Login and refresh return a JWT access token and a rotating opaque refresh token. Password reset requests are queued for background processing and always return the same accepted response; password reset revokes the user's active refresh tokens.
 
 ### Local Development
 
@@ -251,7 +251,7 @@ dotnet user-secrets set "BootstrapAdmin:Email" "admin@example.com" --project EGX
 dotnet user-secrets set "BootstrapAdmin:Password" "REPLACE_WITH_A_STRONG_PASSWORD" --project EGX.Vision.API
 ```
 
-Set `BootstrapAdmin:FullName` if you want to customize the first administrator's display name. The example bootstrap email and password above are placeholders; replace them with credentials you control. Add `Resend:ApiKey` and `Resend:From` only when running outside Development. The password-reset queue is in memory, so jobs still waiting when the process stops are discarded. Do not paste secret values into chat or commit them.
+Set `BootstrapAdmin:FullName` if you want to customize the first administrator's display name. The example bootstrap email and password above are placeholders; replace them with credentials you control. Configure `Brevo:ApiKey`, `Brevo:SenderEmail`, and `Brevo:SenderName` outside Development. In Development, a missing API key keeps email delivery suppressed and logged; when an API key is configured, the application sends through Brevo. The password-reset queue is in memory, so jobs still waiting when the process stops are discarded. Do not paste secret values into chat or commit them.
 
 Production secrets should be managed through environment variables or an appropriate secrets management solution.
 
